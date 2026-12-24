@@ -1,0 +1,9 @@
+com.dlz.lens.starter.web.MdcWebTraceAutoConfiguration
+com.dlz.lens.starter.web.TraceTaskExecutionAutoConfiguration
+com.dlz.lens.redis.RedisAutoConfiguration
+com.dlz.lens.mybatis.autoconfigure.LensMyBatisAutoConfiguration
+com.dlz.lens.logback.LogbackAutoConfiguration
+com.dlz.lens.http.HttpAutoConfiguration
+com.dlz.lens.starter.integration.CaptureRegistryAutoConfiguration
+com.dlz.lens.starter.config.LensClientAutoConfiguration
+com.dlz.lens.starter.config.LensToolsAutoConfiguration

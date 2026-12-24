@@ -1,0 +1,19 @@
+name: dlz-lens
+services:
+  admin:
+    image: dlz4/dlz-lens-admin:0.9.0
+    restart: unless-stopped
+    stop_grace_period: 45s
+    ports:
+      - "${LENS_BIND_ADDRESS:-127.0.0.1}:${LENS_HOST_PORT:-8090}:8090"
+    volumes:
+      #数据库存放路径
+      - ${LENS_DATA_DIR:-./data}:/app/data
+    environment:
+      # 控制台账号密码
+      DLZ_LENS_USERNAME: "${DLZ_LENS_USERNAME-lens}"
+      DLZ_LENS_PASSWORD: "${DLZ_LENS_PASSWORD-dlz2026}"
+      #客户端推送token
+      DLZ_LENS_TOKEN: "${DLZ_LENS_TOKEN-dlz2026}"
+      #MCP 调用token
+      DLZ_LENS_MCP_READ_TOKEN: "${DLZ_LENS_MCP_READ_TOKEN-dlz2026}"

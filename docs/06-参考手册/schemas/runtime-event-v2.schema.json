@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dlzio.top/schemas/runtime-event-v2.schema.json",
+  "title": "DLZ-Lens RuntimeEvent V2",
+  "type": "object",
+  "required": ["schemaVersion", "eventId", "storyInstanceId", "kind", "success"],
+  "properties": {
+    "schemaVersion": { "const": 2 },
+    "eventId": { "type": "string" },
+    "distributedTraceId": { "type": ["string", "null"] },
+    "storyInstanceId": { "type": "string" },
+    "segmentId": { "type": ["string", "null"] },
+    "parentEventId": { "type": ["string", "null"] },
+    "laneId": { "type": ["string", "null"] },
+    "sequence": { "type": "integer", "minimum": 0 },
+    "startedAtEpochMs": { "type": "integer", "minimum": 0 },
+    "durationMs": { "type": "integer", "minimum": 0 },
+    "kind": { "type": "string" },
+    "operation": { "type": ["string", "null"] },
+    "target": { "type": ["string", "null"], "description": "Sanitized display evidence; never used directly as a stable type id." },
+    "success": { "type": "boolean" },
+    "errorType": { "type": ["string", "null"] },
+    "sourceAnchors": { "$ref": "source-anchor-v1.schema.json" },
+    "attributes": { "type": "object", "additionalProperties": { "type": "string" } }
+  },
+  "additionalProperties": false
+}

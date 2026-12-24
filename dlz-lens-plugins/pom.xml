@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>top.dlzio</groupId>
+        <artifactId>dlz-lens-parent</artifactId>
+        <version>0.9.0</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+    <artifactId>dlz-lens-plugins</artifactId>
+    <packaging>pom</packaging>
+    <name>dlz-lens-plugins</name>
+    <description>Official Lens capture plugins</description>
+    <modules>
+        <module>dlz-lens-jdbc</module>
+        <module>dlz-lens-mybatis</module>
+        <module>dlz-lens-http</module>
+        <module>dlz-lens-logback</module>
+        <module>dlz-lens-redis</module>
+    </modules>
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <version>3.4.1</version>
+                <executions>
+                    <execution>
+                        <id>protocol-only</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <bannedDependencies>
+                                    <excludes>
+                                        <exclude>top.dlzio:dlz-lens-*</exclude>
+                                    </excludes>
+                                    <includes>
+                                        <include>top.dlzio:dlz-lens-protocol</include>
+                                    </includes>
+                                </bannedDependencies>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

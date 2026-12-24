@@ -1,0 +1,28 @@
+server:
+  address: 127.0.0.1
+  port: 8084
+
+spring:
+  application:
+    name: lens-remote-boot2-demo
+  datasource:
+    url: jdbc:h2:mem:lens_remote_boot2;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ''
+  sql:
+    init:
+      mode: always
+
+dlz:
+  lens:
+    enabled: true
+    app-name: lens-remote-boot2-demo
+    build-version: remote-boot2-v1
+    server-url: ${DLZ_LENS_SERVER_URL:http://localhost:8090}
+    token: ${DLZ_LENS_TOKEN:}
+    spool-enabled: true
+    spool-path: ${lens.demo.data-directory:target/data}/boot2-spool
+    spool-max-bytes: 10485760
+    transport-flush-interval-ms: 200
+    include-packages: [com.dlz.demo.remote.boot2]

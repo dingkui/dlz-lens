@@ -1,0 +1,139 @@
+{
+  "groups": [
+    {
+      "name": "dlz.lens",
+      "type": "com.dlz.lens.client.config.LensClientProperties"
+    }
+  ],
+  "properties": [
+    {
+      "name": "dlz.lens.enabled",
+      "type": "java.lang.Boolean"
+    },
+    {
+      "name": "dlz.lens.app-name",
+      "type": "java.lang.String"
+    },
+    {
+      "name": "dlz.lens.instance-id",
+      "type": "java.lang.String",
+      "defaultValue": "local"
+    },
+    {
+      "name": "dlz.lens.build-version",
+      "type": "java.lang.String"
+    },
+    {
+      "name": "dlz.lens.server-url",
+      "type": "java.lang.String"
+    },
+    {
+      "name": "dlz.lens.token",
+      "type": "java.lang.String"
+    },
+    {
+      "name": "dlz.lens.transport-batch-size",
+      "type": "java.lang.Integer"
+    },
+    {
+      "name": "dlz.lens.transport-flush-interval-ms",
+      "type": "java.lang.Long"
+    },
+    {
+      "name": "dlz.lens.transport-queue-capacity",
+      "type": "java.lang.Integer"
+    },
+    {
+      "name": "dlz.lens.transport-connect-timeout-ms",
+      "type": "java.lang.Long"
+    },
+    {
+      "name": "dlz.lens.transport-request-timeout-ms",
+      "type": "java.lang.Long"
+    },
+    {
+      "name": "dlz.lens.spool-enabled",
+      "type": "java.lang.Boolean"
+    },
+    {
+      "name": "dlz.lens.spool-path",
+      "type": "java.lang.String"
+    },
+    {
+      "name": "dlz.lens.spool-max-bytes",
+      "type": "java.lang.Long"
+    },
+    {
+      "name": "dlz.lens.queue-capacity",
+      "type": "java.lang.Integer"
+    },
+    {
+      "name": "dlz.lens.slow-sql-threshold-ms",
+      "type": "java.lang.Long"
+    },
+    {
+      "name": "dlz.lens.story-async-timeout-ms",
+      "type": "java.lang.Long"
+    },
+    {
+      "name": "dlz.lens.include-packages",
+      "type": "java.lang.String[]"
+    },
+    {
+      "name": "dlz.lens.exclude-packages",
+      "type": "java.lang.String[]"
+    },
+    {
+      "name": "dlz.lens.capture-parameters",
+      "type": "java.lang.Boolean"
+    },
+    {
+      "name": "dlz.lens.capture-bound-sql",
+      "type": "java.lang.Boolean"
+    },
+    {
+      "name": "dlz.lens.mask-sql-literals",
+      "type": "java.lang.Boolean"
+    },
+    {
+      "name": "dlz.lens.max-sql-length",
+      "type": "java.lang.Integer"
+    },
+    {
+      "name": "dlz.lens.max-parameter-length",
+      "type": "java.lang.Integer"
+    },
+    {
+      "name": "dlz.lens.max-url-length",
+      "type": "java.lang.Integer"
+    },
+    {
+      "name": "dlz.lens.max-error-length",
+      "type": "java.lang.Integer"
+    },
+    {
+      "name": "dlz.lens.max-stack-frames",
+      "type": "java.lang.Integer"
+    },
+    {
+      "name": "dlz.lens.source-roots",
+      "type": "java.lang.String[]"
+    },
+    {
+      "name": "dlz.lens.capture-enabled",
+      "type": "java.lang.Boolean"
+    },
+    {
+      "name": "dlz.lens.sample-rate",
+      "type": "java.lang.Double"
+    },
+    {
+      "name": "dlz.lens.stack-strategy",
+      "type": "java.lang.String"
+    },
+    {
+      "name": "dlz.lens.capture-duration-ms",
+      "type": "java.lang.Long"
+    }
+  ]
+}

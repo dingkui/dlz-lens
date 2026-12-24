@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dlz.demo.mapper.UserMapper">
+
+    <select id="findById" resultType="com.dlz.demo.entity.User">
+        SELECT id, name, age FROM t_user WHERE id = #{id}
+    </select>
+
+    <!-- 故意演示 N+1：一次取列表 + 逐条查详情 -->
+    <select id="findAll" resultType="com.dlz.demo.entity.User">
+        SELECT id, name, age FROM t_user
+    </select>
+
+    <insert id="insert">
+        INSERT INTO t_user (id, name, age) VALUES (#{id}, #{name}, #{age})
+    </insert>
+
+    <update id="updateAge">
+        UPDATE t_user SET age = #{age} WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM t_user WHERE id = #{id}
+    </delete>
+
+</mapper>

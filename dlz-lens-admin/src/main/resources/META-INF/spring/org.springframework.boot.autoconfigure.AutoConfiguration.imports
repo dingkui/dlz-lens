@@ -1,0 +1,3 @@
+com.dlz.lens.admin.ingestion.AdminIngestionConfiguration
+com.dlz.lens.admin.persistence.AdminPersistenceConfiguration
+com.dlz.lens.admin.web.AdminWebConfiguration

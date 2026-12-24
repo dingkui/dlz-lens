@@ -1,0 +1,16 @@
+{
+  "name": "dlz-lens-admin-tests",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test browser/onboarding.test.cjs",
+    "test:browser": "node browser/workspace-smoke.cjs && node browser/investigation-smoke.cjs",
+    "test:remote": "node e2e/remote-starters.cjs",
+    "test:remote:browser": "node e2e/remote-starters.cjs --browser"
+  },
+  "devDependencies": {
+    "playwright": "1.64.1"
+  }
+}

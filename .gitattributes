@@ -1,0 +1,6 @@
+/AGENTS.md export-ignore
+/.ai_working/** export-ignore
+/.internal export-ignore
+/.internal/** export-ignore
+/deploy/release.py export-ignore
+/.workbuddy/ export-ignore

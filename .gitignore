@@ -1,0 +1,67 @@
+# maven #
+target
+
+logs
+
+# windows #
+Thumbs.db
+
+# Mac #
+.DS_Store
+
+# eclipse #
+.settings
+.project
+.classpath
+.log
+*.class
+
+# idea #
+.idea
+.openidea
+*.iml
+
+# Package Files #
+*.jar
+*.war
+*.ear
+/target
+#/articles
+
+# AI 临时工作文件与日志，不提交仓库
+/.ai_working/
+
+# demo 运行时产生的 SQLite 数据库文件
+test/demos/*/data/
+
+# DLZ-Lens local Story Catalog (runtime data, never source)
+**/.dlz-lens/
+
+# JVM crash reports
+hs_err_pid*.log
+replay_pid*.log
+
+# Local migration/build diagnostics
+/*.log
+
+# Browser regression dependencies (development only)
+node_modules/
+
+# Local Admin SQLite stores, inbox and editor metadata
+/data/
+/dlz-lens-admin/data/
+/dlz-lens-admin/.env
+
+.env
+.env.*
+!.env.example
+/deploy/data/
+/dist/
+*.log
+
+# Local maintainer files
+/.internal/
+/.workbuddy/
+/AGENTS.md
+/deploy/release.py
+/docs/内部文档/

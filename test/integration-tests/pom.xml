@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>top.dlzio</groupId>
+        <artifactId>dlz-lens-parent</artifactId>
+        <version>0.9.0</version>
+        <relativePath>../../pom.xml</relativePath>
+    </parent>
+    <artifactId>dlz-lens-integration-tests</artifactId>
+    <packaging>pom</packaging>
+    <name>dlz-lens-integration-tests</name>
+    <description>DLZ Lens published-artifact consumer integration tests</description>
+    <properties><maven.deploy.skip>true</maven.deploy.skip></properties>
+    <modules>
+        <module>plugin-runtime</module>
+        <module>spring-boot2-consumer</module>
+        <module>spring-boot3-consumer</module>
+        <module>spring-boot2-minimal-consumer</module>
+        <module>spring-boot3-minimal-consumer</module>
+    </modules>
+</project>

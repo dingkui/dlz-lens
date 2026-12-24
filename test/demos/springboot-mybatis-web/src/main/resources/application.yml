@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: springboot-mybatis-web
+  datasource:
+    # SQLite 单文件库（相对运行目录），重启后数据保留；需要全新数据可删除 data/ 目录
+    url: jdbc:sqlite:./data/lens-demo.db
+    driver-class-name: org.sqlite.JDBC
+    hikari:
+      data-source-properties:
+        # WAL 模式：允许读写连接并存，支撑嵌套事务（REQUIRES_NEW）与事务内 HTTP 演示
+        journal_mode: WAL
+        # 写锁等待上限（毫秒），避免演示并发写时立即报 SQLITE_BUSY
+        busy_timeout: 5000
+  sql:
+    init:
+      mode: always
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.dlz.demo.entity
+
+server:
+  address: 127.0.0.1
+  port: 8081

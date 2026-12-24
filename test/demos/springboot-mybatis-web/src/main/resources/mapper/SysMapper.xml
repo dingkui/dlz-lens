@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dlz.demo.mapper.SysMapper">
+
+    <!-- ============ A.5 认证 ============ -->
+
+    <select id="findUserByUsername" resultType="map">
+        SELECT id, username, password, real_name AS realName, status
+        FROM admin_user WHERE username = #{username} AND deleted = 0
+    </select>
+
+    <select id="findRoleCodesByUserId" resultType="string">
+        SELECT r.role_code
+        FROM admin_user_role ur
+        JOIN admin_role r ON r.id = ur.role_id AND r.deleted = 0
+        WHERE ur.user_id = #{userId}
+    </select>
+
+    <!-- ============ A.9.2 用户管理 ============ -->
+
+    <select id="pageUsers" resultType="map">
+        SELECT id, username, real_name AS realName, status, create_time AS createTime
+        FROM admin_user
+        WHERE deleted = 0
+        <if test="keyword != null and keyword != ''">
+            AND (username LIKE '%' || #{keyword} || '%' OR real_name LIKE '%' || #{keyword} || '%')
+        </if>
+        ORDER BY id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countUsers" resultType="long">
+        SELECT COUNT(*) FROM admin_user
+        WHERE deleted = 0
+        <if test="keyword != null and keyword != ''">
+            AND (username LIKE '%' || #{keyword} || '%' OR real_name LIKE '%' || #{keyword} || '%')
+        </if>
+    </select>
+
+    <insert id="insertAdminUser" useGeneratedKeys="true" keyProperty="id" parameterType="map">
+        INSERT INTO admin_user (username, password, real_name, create_time, update_time)
+        VALUES (#{username}, #{password}, #{realName}, #{createTime}, #{createTime})
+    </insert>
+    <insert id="insertAdminUserRole">
+        INSERT INTO admin_user_role (user_id, role_id) VALUES (#{userId}, #{roleId})
+    </insert>
+
+    <select id="countUserRolesByRoleId" resultType="long">
+        SELECT COUNT(*) FROM admin_user_role WHERE role_id = #{roleId}
+    </select>
+
+    <!-- ============ A.9.3 角色管理 ============ -->
+
+    <insert id="insertAdminRole" useGeneratedKeys="true" keyProperty="id" parameterType="map">
+        INSERT INTO admin_role (role_code, role_name) VALUES (#{roleCode}, #{roleName})
+    </insert>
+
+    <insert id="insertAdminRoleMenu">
+        INSERT INTO admin_role_menu (role_id, menu_id) VALUES (#{roleId}, #{menuId})
+    </insert>
+
+    <delete id="deleteAdminRoleMenus">
+        DELETE FROM admin_role_menu WHERE role_id = #{roleId}
+    </delete>
+
+    <update id="markRoleDeleted">
+        UPDATE admin_role SET deleted = 1 WHERE id = #{roleId}
+    </update>
+
+    <!-- ============ A.9.5 菜单管理 ============ -->
+
+    <select id="listMenus" resultType="map">
+        SELECT id, parent_id AS parentId, name, permission, type, deleted, sort
+        FROM admin_menu WHERE deleted = 0 ORDER BY sort, id
+    </select>
+
+    <select id="countSubMenu" resultType="int">
+        SELECT COUNT(*) FROM admin_menu WHERE parent_id = #{parentId} AND deleted = 0
+    </select>
+
+    <update id="markMenuDeleted">
+        UPDATE admin_menu SET deleted = 1 WHERE id = #{menuId}
+    </update>
+
+    <!-- N+1 演示：逐节点查子菜单 -->
+    <select id="listMenusByParentId" resultType="map">
+        SELECT id, parent_id AS parentId, name, permission, type, sort
+        FROM admin_menu WHERE parent_id = #{parentId} AND deleted = 0 ORDER BY sort, id
+    </select>
+
+    <!-- ============ A.9.4 部门树（递归 CTE） ============ -->
+
+    <select id="listDeptTree" resultType="map">
+        WITH RECURSIVE dept_tree(id, parent_id, ancestors, name, depth) AS (
+            SELECT id, parent_id, ancestors, name, 0 FROM admin_dept WHERE parent_id = 0
+            UNION ALL
+            SELECT d.id, d.parent_id, d.ancestors, d.name, dt.depth + 1
+            FROM admin_dept d JOIN dept_tree dt ON d.parent_id = dt.id
+        )
+        SELECT id, parent_id AS parentId, ancestors, name, depth
+        FROM dept_tree ORDER BY depth, id
+    </select>
+
+    <select id="countDeptChildren" resultType="long">
+        SELECT COUNT(*) FROM admin_dept WHERE parent_id = #{deptId}
+    </select>
+
+    <!-- ============ A.9.6 字典 ============ -->
+
+    <select id="listDictItems" resultType="map">
+        SELECT id, dict_code AS dictCode, label, value, sort
+        FROM admin_dict_item
+        WHERE dict_code = #{dictCode} AND status = 1
+        ORDER BY sort
+    </select>
+
+    <!-- ============ A.4.1 API 日志 ============ -->
+
+    <insert id="insertApiLog">
+        INSERT INTO admin_api_log (trace_id, request_uri, request_method, client_ip, params,
+                                   result_status, error_msg, cost_ms, create_time)
+        VALUES (#{traceId}, #{requestUri}, #{requestMethod}, #{clientIp}, #{params},
+                #{resultStatus}, #{errorMsg}, #{costMs}, #{createTime})
+    </insert>
+
+    <!-- ============ A.7 对话历史 ============ -->
+
+    <insert id="insertChatHistory">
+        INSERT INTO admin_chat_history (session_id, role, content, tokens, create_time)
+        VALUES (#{sessionId}, #{role}, #{content}, #{tokens}, #{createTime})
+    </insert>
+
+    <select id="listChatHistory" resultType="map">
+        SELECT id, session_id AS sessionId, role, content, tokens, create_time AS createTime
+        FROM admin_chat_history WHERE session_id = #{sessionId} ORDER BY id
+    </select>
+
+    <!-- ============ A.6.1 Ge 配置 ============ -->
+
+    <select id="findCodeConfig" resultType="map">
+        SELECT id, code_key AS codeKey, table_name AS tableName, name
+        FROM admin_code WHERE code_key = #{codeKey}
+    </select>
+
+</mapper>

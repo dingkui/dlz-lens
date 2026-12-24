@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dlz.demo.mapper.DiagnosticMapper">
+
+    <!-- 慢 SQL 演示：递归 CTE 逐行累加计数。max=3000000 时通常超过 1s（slowSqlThresholdMs 默认 1000ms） -->
+    <select id="slowCount" resultType="long">
+        WITH RECURSIVE cnt(x) AS (
+            SELECT 1
+            UNION ALL
+            SELECT x + 1 FROM cnt WHERE x &lt; #{max}
+        )
+        SELECT COUNT(*) FROM cnt
+    </select>
+
+    <!-- 错误 SQL 演示：表不存在，Lens 会记录 errorType=SQLiteException 与 errorMessage -->
+    <select id="selectFromMissingTable" resultType="map">
+        SELECT * FROM t_missing_table
+    </select>
+
+    <!-- 错误 SQL 演示：主键冲突（UNIQUE constraint failed） -->
+    <insert id="insertUserWithFixedId">
+        INSERT INTO t_user (id, name, age) VALUES (#{id}, #{name}, #{age})
+    </insert>
+
+</mapper>

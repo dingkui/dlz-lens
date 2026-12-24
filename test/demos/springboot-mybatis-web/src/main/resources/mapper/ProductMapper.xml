@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dlz.demo.mapper.ProductMapper">
+
+    <select id="findById" resultType="com.dlz.demo.entity.Product">
+        SELECT id, name, price, stock FROM t_product WHERE id = #{id}
+    </select>
+
+    <!-- 条件扣库存：库存不足时更新 0 行，由调用方判断返回值 -->
+    <update id="reduceStock">
+        UPDATE t_product SET stock = stock - #{quantity}
+        WHERE id = #{id} AND stock &gt;= #{quantity}
+    </update>
+
+    <update id="restoreStock">
+        UPDATE t_product SET stock = stock + #{quantity} WHERE id = #{id}
+    </update>
+
+</mapper>

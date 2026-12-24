@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: springboot-dlzdb-web
+  datasource:
+    # SQLite 单文件库（相对运行目录），重启后数据保留；需要全新数据可删除 data/ 目录
+    url: jdbc:sqlite:./data/lens-dlzdb.db
+    driver-class-name: org.sqlite.JDBC
+    hikari:
+      data-source-properties:
+        # WAL 模式：允许读写连接并存
+        journal_mode: WAL
+        busy_timeout: 5000
+
+dlz:
+  db:
+    # 逻辑删除字段（实体含 deleted 字段即自动启用；DELETE 会被改写为 UPDATE deleted=1）
+    logic-delete-field: deleted
+    # 表结构缓存（秒），-1 不过期
+    table-cache-time: -1
+    helper:
+      # 实体扫描包：启动时自动建表/同步字段（DDL 同样被 lens 采集，见 records 列表）
+      package-name: com.dlz.demo.entity
+      auto-update: true
+    log:
+      # dlz-db 自身的 SQL 日志关闭（避免与 lens 控制台重复）；需要对比时可改 true
+      show-run-sql: false
+      show-caller: false
+      show-result: false
+
+server:
+  address: 127.0.0.1
+  port: 8082

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dlzio.top/schemas/story-cohort-metrics-v1.schema.json",
+  "title": "DLZ-Lens Story Cohort Metrics V1",
+  "type": "object",
+  "required": ["scenario", "inputLabel", "environment", "observationCount", "durationHistogram"],
+  "properties": {
+    "scenario": { "type": "string" },
+    "inputLabel": { "type": "string" },
+    "environment": { "type": "string" },
+    "observationCount": { "type": "integer", "minimum": 0 },
+    "errorCount": { "type": "integer", "minimum": 0 },
+    "totalDurationMs": { "type": "integer", "minimum": 0 },
+    "durationHistogram": { "type": "object", "description": "Bucket upper-bound milliseconds to count: exact through 1024 ms, then 5% exponential boundaries", "additionalProperties": { "type": "integer", "minimum": 0 } },
+    "metricTotals": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } },
+    "findingCounts": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } },
+    "findingObservationCounts": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } },
+    "averageDurationMs": { "type": "number", "minimum": 0, "readOnly": true },
+    "p95DurationMs": { "type": "integer", "minimum": 0, "readOnly": true },
+    "errorRate": { "type": "number", "minimum": 0, "maximum": 1, "readOnly": true }
+  },
+  "additionalProperties": false
+}

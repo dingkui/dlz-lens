@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>top.dlzio</groupId>
+        <artifactId>dlz-lens-parent</artifactId>
+        <version>0.9.0</version>
+    </parent>
+    <artifactId>dlz-lens-spring-boot-starter</artifactId>
+    <name>dlz-lens-spring-boot-starter</name>
+    <description>DLZ Lens Spring Boot 2 collection and remote reporting starter</description>
+    <properties>
+        <lens.fixture.path>../test/fixtures</lens.fixture.path>
+    </properties>
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-webflux</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>top.dlzio</groupId>
+            <artifactId>dlz-lens-client</artifactId>
+        </dependency>
+        <!-- Spring 集成：WebTraceFilter、DataSource 自动包装 -->
+        <!-- JDBC 采集：DataSource/Connection/Statement 代理 -->
+        <dependency>
+            <groupId>top.dlzio</groupId>
+            <artifactId>dlz-lens-jdbc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>top.dlzio</groupId>
+            <artifactId>dlz-lens-mybatis</artifactId>
+        </dependency>
+        <!-- HTTP 出站采集：按类路径自动适配 RestTemplate / OkHttp / WebClient / Feign。 -->
+        <dependency>
+            <groupId>top.dlzio</groupId>
+            <artifactId>dlz-lens-http</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>top.dlzio</groupId>
+            <artifactId>dlz-lens-logback</artifactId>
+        </dependency>
+        <!-- 业务侧 Redis 采集；Console 页面与持久化由独立服务器提供。 -->
+        <dependency>
+            <groupId>top.dlzio</groupId>
+            <artifactId>dlz-lens-redis</artifactId>
+        </dependency>
+        <!-- Spring Boot Web (javax.servlet) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.mybatis</groupId>
+            <artifactId>mybatis</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <!-- Test -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.mybatis</groupId>
+            <artifactId>mybatis-spring</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>build-helper-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>

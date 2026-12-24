@@ -1,0 +1,15 @@
+server:
+  address: 127.0.0.1
+  port: 8083
+spring:
+  application:
+    name: springboot-mybatis-standalone
+  datasource:
+    url: jdbc:h2:mem:standalone;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+  sql:
+    init:
+      mode: always
+mybatis:
+  configuration:
+    map-underscore-to-camel-case: true

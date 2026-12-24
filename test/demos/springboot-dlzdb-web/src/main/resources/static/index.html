@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>DLZ Lens · DLZ Web Demo</title>
+  <style>
+    :root{color-scheme:light;--bg:#f4efe4;--ink:#202821;--muted:#657066;--panel:#fffdf7;--line:#d7d1c3;--accent:#186b52;--hot:#c65d32}
+    *{box-sizing:border-box}body{margin:0;background:linear-gradient(120deg,#e7efe5 0,transparent 35%),var(--bg);color:var(--ink);font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif}main{max-width:1080px;margin:auto;padding:56px 24px 80px}.eyebrow{color:var(--accent);letter-spacing:.12em;font-weight:800}h1{font-family:Georgia,"STSong",serif;font-size:clamp(38px,6vw,68px);line-height:1.08;margin:12px 0}h2{margin:42px 0 16px}.lead{max-width:800px;color:var(--muted);font-size:18px}.actions{display:flex;gap:12px;flex-wrap:wrap;margin:28px 0}button,a.button{border:1px solid var(--accent);border-radius:999px;padding:10px 17px;font-weight:700;cursor:pointer;text-decoration:none}.primary{background:var(--accent);color:white}.secondary{background:transparent;color:var(--accent)}
+    .flow,.grid{display:grid;gap:14px}.flow{grid-template-columns:repeat(5,1fr)}.node,.card{background:rgba(255,253,247,.88);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 8px 24px #253d2920}.node{text-align:center}.grid{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}.card h3{margin:2px 0}.card p{color:var(--muted);min-height:48px}.tag{font-size:13px;color:var(--hot);font-weight:700}.result{white-space:pre-wrap;min-height:96px;background:#1c2720;color:#dce9df;border-radius:14px;padding:16px;overflow:auto}
+    @media(max-width:760px){.flow{grid-template-columns:1fr}}
+  </style>
+</head>
+<body><main>
+  <div class="eyebrow">Spring Boot · dlz-db · DataSource</div>
+  <h1>不认识上层 API，<br>也能讲清真实执行</h1>
+  <p class="lead">DLZ Web 示例覆盖 `DB.pojo / DB.table / DB.sql / DB.tx / DB.batch / DB.jdbc`。Lens 在统一 DataSource 层观察 SQL 和事务，再把框架内部调用映射回业务 Controller。</p>
+  <div class="actions"><a class="button primary" href="http://127.0.0.1:8090/lens/" target="_blank" rel="noopener">打开本机 Admin（8090）</a><button class="secondary" data-url="/api/db/seed" data-method="POST">初始化演示数据</button></div>
+  <section class="flow"><div class="node">DLZ Web API</div><div class="node">dlz-db</div><div class="node">Spring JDBC</div><div class="node">Lens DataSource</div><div class="node">Story Catalog</div></section>
+
+  <h2>代表性故事</h2>
+  <section class="grid">
+    <article class="card"><span class="tag">组合查询</span><h3>分页</h3><p>一次上层 API 展开为 COUNT + LIMIT，Caller 回到业务入口。</p><button class="secondary" data-url="/api/db/orders/page?pageNum=1&pageSize=3">运行分页</button></article>
+    <article class="card"><span class="tag">自动诊断</span><h3>N+1</h3><p>逐订单查询客户，形成重复指标和 N_PLUS_ONE Finding。</p><button class="secondary" data-url="/api/db/orders/n1">运行 N+1</button></article>
+    <article class="card"><span class="tag">运行真相</span><h3>逻辑删除</h3><p>业务调用 delete，Lens 展示数据库真正执行的 UPDATE。</p><button class="secondary" data-url="/api/db/customers/3" data-method="DELETE">运行逻辑删除</button></article>
+    <article class="card"><span class="tag">事务边界</span><h3>回滚 + WARN</h3><p>记录 INSERT、ROLLBACK 与故事内日志模板，最终数据没有落库。</p><button class="secondary" data-url="/api/db/tx-failed">运行回滚</button></article>
+    <article class="card"><span class="tag">批处理</span><h3>Batch</h3><p>观察批量 INSERT、次数指标和业务来源。</p><button class="secondary" data-url="/api/db/batch?count=20" data-method="POST">运行批处理</button></article>
+    <article class="card"><span class="tag">版本知识</span><h3>Story Type</h3><p>用不同参数重复运行，确认动态值不会生成无限类型。</p><button class="secondary" data-url="/api/db/customers?name=A">运行参数化查询</button></article>
+  </section>
+
+  <h2>最近一次触发结果</h2><div id="result" class="result">请先初始化数据。每次触发后，到独立 Admin 查看故事实例、类型、来源、Finding 和版本修订。</div>
+</main>
+<script>
+  const result=document.getElementById('result');
+  document.querySelectorAll('[data-url]').forEach(button=>button.addEventListener('click',async()=>{
+    const url=button.dataset.url,method=button.dataset.method||'GET';result.textContent=method+' '+url+' 请求中…';
+    try{const response=await fetch(url,{method});const text=await response.text();const id=response.headers.get('X-DLZ-Story-Id');result.textContent=response.status+' '+method+' '+url+'\n'+text.slice(0,1800)+'\n\n'+(id?'在 Admin 的运行记录中搜索 '+id:'未收到现场 ID，请检查 Starter 和上报配置。')}
+    catch(error){result.textContent='请求失败：'+error.message;}
+  }));
+</script></body></html>

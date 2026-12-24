@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>top.dlzio</groupId>
+        <artifactId>dlz-lens-demos</artifactId>
+        <version>0.9.0</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>springboot-dlzdb-web</artifactId>
+    <name>springboot-dlzdb-web</name>
+    <description>DLZ Lens DLZ Web Demo - Spring Boot + dlz-db 最终体验</description>
+
+    <properties>
+        <maven.deploy.skip>true</maven.deploy.skip>
+    </properties>
+
+    <dependencies>
+        <!-- Lens 上报到独立 Admin -->
+        <dependency>
+            <groupId>top.dlzio</groupId>
+            <artifactId>dlz-lens-spring-boot-starter</artifactId>
+        </dependency>
+        <!-- dlz-db：本示例的数据访问层（DB.pojo / DB.table / DB.sql / DB.tx / DB.batch） -->
+        <dependency>
+            <groupId>top.dlzio</groupId>
+            <artifactId>dlz-db-spring-boot-starter</artifactId>
+            <version>8.0.0</version>
+        </dependency>
+        <!-- dlz-db starter 以 provided 提供 Spring JDBC，应用需显式引入 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-jdbc</artifactId>
+        </dependency>
+        <!-- SQLite：单文件本地库，与 dlz-db 的 sqlite 方言（last_insert_rowid 回填）配合 -->
+        <dependency>
+            <groupId>org.xerial</groupId>
+            <artifactId>sqlite-jdbc</artifactId>
+            <version>${sqlite-jdbc.version}</version>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <version>${spring-boot.version}</version>
+                <executions>
+                    <execution>
+                        <goals><goal>repackage</goal></goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

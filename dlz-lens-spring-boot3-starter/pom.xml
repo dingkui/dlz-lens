@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>top.dlzio</groupId>
+        <artifactId>dlz-lens-parent</artifactId>
+        <version>0.9.0</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+    <artifactId>dlz-lens-spring-boot3-starter</artifactId>
+    <name>dlz-lens-spring-boot3-starter</name>
+    <description>DLZ Lens Spring Boot 3 / Jakarta collection and remote reporting starter</description>
+    <properties>
+        <maven.compiler.source>17</maven.compiler.source>
+        <maven.compiler.target>17</maven.compiler.target>
+        <spring-boot3.version>3.2.12</spring-boot3.version>
+    </properties>
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-dependencies</artifactId>
+                <version>${spring-boot3.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.mybatis</groupId>
+                <artifactId>mybatis-spring</artifactId>
+                <version>3.0.3</version>
+                <scope>provided</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.slf4j</groupId>
+                <artifactId>slf4j-api</artifactId>
+                <version>2.0.16</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+    <dependencies>
+        <dependency>
+            <groupId>top.dlzio</groupId>
+            <artifactId>dlz-lens-client</artifactId>
+        </dependency>
+        <!-- Required by remote reporting, including applications without Spring Web. -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>top.dlzio</groupId>
+            <artifactId>dlz-lens-jdbc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>top.dlzio</groupId>
+            <artifactId>dlz-lens-mybatis</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>top.dlzio</groupId>
+            <artifactId>dlz-lens-http</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>top.dlzio</groupId>
+            <artifactId>dlz-lens-logback</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>top.dlzio</groupId>
+            <artifactId>dlz-lens-redis</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.mybatis</groupId>
+            <artifactId>mybatis</artifactId>
+            <scope>provided</scope>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>org.mybatis</groupId>
+            <artifactId>mybatis-spring</artifactId>
+            <scope>provided</scope>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>jakarta.annotation</groupId>
+            <artifactId>jakarta.annotation-api</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Exercise the shared HTTP plugin against Spring 6; production users supply WebClient themselves. -->
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-webflux</artifactId>
+            <scope>provided</scope>
+        </dependency>
+    </dependencies>
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <version>3.1.0</version>
+                <executions>
+                    <execution>
+                        <id>generate-jakarta-sources</id>
+                        <phase>generate-sources</phase>
+                        <configuration>
+                            <target>
+                                <delete dir="${project.build.directory}/generated-sources/jakarta"/>
+                                <!-- Remove obsolete output from the former combined starter on incremental builds. -->
+                                <delete includeemptydirs="true" quiet="true">
+                                    <fileset dir="${project.build.outputDirectory}" erroronmissingdir="false" includes="com/dlz/lens/console/server/**,com/dlz/lens/console/api/**,com/dlz/lens/console/security/**,com/dlz/lens/console/workspace/**,com/dlz/lens/console/ws/**,static/console/**"/>
+                                </delete>
+                                <copy todir="${project.build.directory}/generated-sources/jakarta">
+                                    <fileset dir="${project.basedir}/../dlz-lens-spring-boot-starter/src/main/java" includes="**/*.java"/>
+                                </copy>
+                                <replace dir="${project.build.directory}/generated-sources/jakarta" encoding="UTF-8" token="javax.servlet" value="jakarta.servlet"/>
+                                <replace dir="${project.build.directory}/generated-sources/jakarta" encoding="UTF-8" token="javax.annotation" value="jakarta.annotation"/>
+                            </target>
+                        </configuration>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>build-helper-maven-plugin</artifactId>
+                <version>3.5.0</version>
+                <executions>
+                    <execution>
+                        <id>add-jakarta-sources</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>add-source</goal>
+                        </goals>
+                        <configuration>
+                            <sources>
+                                <source>${project.build.directory}/generated-sources/jakarta</source>
+                            </sources>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

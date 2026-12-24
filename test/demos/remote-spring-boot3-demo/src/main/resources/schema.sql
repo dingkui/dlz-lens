@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS demo_product (
+    id BIGINT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    stock INTEGER NOT NULL
+);
+

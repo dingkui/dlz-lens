@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>DLZ Lens · SSM Demo</title>
+  <style>
+    :root{color-scheme:dark;--bg:#07111f;--panel:#0d1b2e;--line:#213451;--text:#e8f0fb;--muted:#91a5c1;--accent:#56d6b2;--warn:#ffbf69}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% 0,#163454 0,transparent 35%),var(--bg);color:var(--text);font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+    main{max-width:1080px;margin:auto;padding:56px 24px 80px}.eyebrow{color:var(--accent);letter-spacing:.12em;text-transform:uppercase;font-weight:700}h1{font-size:clamp(36px,6vw,66px);line-height:1.05;margin:12px 0}h2{margin:42px 0 16px}.lead{max-width:760px;color:var(--muted);font-size:18px}
+    .actions{display:flex;gap:12px;flex-wrap:wrap;margin:28px 0}.primary,a.primary{background:var(--accent);color:#062019}.secondary{background:#152943;color:var(--text)}button,a.button{border:0;border-radius:10px;padding:11px 16px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}
+    .flow,.grid{display:grid;gap:14px}.flow{grid-template-columns:repeat(5,1fr);align-items:center}.node,.card{background:linear-gradient(145deg,#10233a,#0b1728);border:1px solid var(--line);border-radius:14px;padding:18px}.node{text-align:center;position:relative}.node:not(:last-child):after{content:"→";position:absolute;right:-13px;color:var(--accent)}.grid{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}.card h3{margin:0 0 6px}.card p{color:var(--muted);min-height:48px}.tag{color:var(--warn);font-size:13px}.result{white-space:pre-wrap;min-height:96px;background:#030914;border:1px solid var(--line);border-radius:12px;padding:16px;color:#b9cae0;overflow:auto}
+    @media(max-width:760px){.flow{grid-template-columns:1fr}.node:not(:last-child):after{content:"↓";right:50%;bottom:-18px;top:auto}}
+  </style>
+</head>
+<body><main>
+  <div class="eyebrow">Spring Boot · Spring MVC · MyBatis</div>
+  <h1>让一个 SSM 请求<br>变成可读的运行故事</h1>
+  <p class="lead">点击场景产生真实流量，再进入 Lens 查看 Story Instance、真实 Caller、Mapper/XML 来源、诊断 Finding 和版本目录。页面只负责触发，展示的数据全部来自应用真实执行。</p>
+  <div class="actions"><a class="button primary" href="http://127.0.0.1:8090/lens/" target="_blank" rel="noopener">打开本机 Admin（8090）</a><button class="secondary" data-url="/api/users/1">先跑一个正常故事</button></div>
+
+  <section class="flow" aria-label="architecture">
+    <div class="node">Controller</div><div class="node">Service</div><div class="node">MyBatis</div><div class="node">JDBC / HTTP</div><div class="node">Story + Caller</div>
+  </section>
+
+  <h2>代表性故事</h2>
+  <section class="grid">
+    <article class="card"><span class="tag">正常基线</span><h3>Web + Mapper</h3><p>观察 HandlerMethod、Mapper 方法、XML statement 与 SQL 的一一对应。</p><button class="secondary" data-url="/api/users/1">GET /api/users/1</button></article>
+    <article class="card"><span class="tag">自动诊断</span><h3>N+1</h3><p>列表后逐项查询，产生稳定 Type 与 N_PLUS_ONE Finding。</p><button class="secondary" data-url="/api/users/n1">GET /api/users/n1</button></article>
+    <article class="card"><span class="tag">事务风险</span><h3>TX + HTTP</h3><p>事务内远程调用和 25 次查询，展示事务边界、HTTP 与风险 Finding。</p><button class="secondary" data-url="/api/demo/tx-risk">GET /api/demo/tx-risk</button></article>
+    <article class="card"><span class="tag">因果分支</span><h3>异步 Trace</h3><p>Boot 线程池中的 SQL 仍归属原故事，并形成独立 lane。</p><button class="secondary" data-url="/api/demo/async">GET /api/demo/async</button></article>
+    <article class="card"><span class="tag">真实客户端来源</span><h3>Feign HTTP</h3><p>出站调用携带 Trace ID，并定位到 Feign 接口方法。</p><button class="secondary" data-url="/api/demo/http-feign">GET /api/demo/http-feign</button></article>
+    <article class="card"><span class="tag">失败故事</span><h3>SQL + WARN</h3><p>SQL 失败被业务降级，故事仍保留失败事件与 WARN 日志模板。</p><button class="secondary" data-url="/api/demo/sql-error">GET /api/demo/sql-error</button></article>
+  </section>
+
+  <h2>最近一次触发结果</h2><div id="result" class="result">尚未触发。运行场景后打开独立 Admin，在“运行记录”和“入口分析”中查看最终效果。</div>
+</main>
+<script>
+  const result=document.getElementById('result');
+  document.querySelectorAll('[data-url]').forEach(button=>button.addEventListener('click',async()=>{
+    const url=button.dataset.url;result.textContent='请求中：'+url;
+    try{const response=await fetch(url);const text=await response.text();const id=response.headers.get('X-DLZ-Story-Id');result.textContent=response.status+' '+url+'\n'+text.slice(0,1800)+'\n\n'+(id?'在 Admin 的运行记录中搜索 '+id:'未收到现场 ID，请检查 Starter 和上报配置。')}
+    catch(error){result.textContent='请求失败：'+error.message;}
+  }));
+</script></body></html>

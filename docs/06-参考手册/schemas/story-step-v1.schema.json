@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dlzio.top/schemas/story-step-v1.schema.json",
+  "title": "DLZ-Lens Canonical Story Step V1",
+  "type": "object",
+  "required": ["stepId", "laneId", "token", "parentStepIds", "occurrenceCount"],
+  "properties": {
+    "stepId": { "type": "string" },
+    "laneId": { "type": "string" },
+    "token": { "type": "string" },
+    "parentStepIds": { "type": "array", "items": { "type": "string" } },
+    "occurrenceCount": { "type": "integer", "minimum": 0 },
+    "totalDurationMs": { "type": "integer", "minimum": 0 },
+    "maxDurationMs": { "type": "integer", "minimum": 0 },
+    "sourceAnchors": { "$ref": "source-anchor-v1.schema.json" }
+  },
+  "additionalProperties": false
+}

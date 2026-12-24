@@ -1,0 +1,47 @@
+logging:
+  level:
+    com.dlz.db.util.DbLogUtil: WARN
+server:
+  port: ${DLZ_LENS_PORT:8090}
+  shutdown: graceful
+spring:
+  application:
+    name: dlz-lens-admin
+dlz:
+  lens:
+    app-name: dlz-lens-admin
+    build-version: 0.9.0
+    path: ${DLZ_LENS_PATH:/lens}
+    username: ${DLZ_LENS_USERNAME:lens}
+    password: ${DLZ_LENS_PASSWORD:dlz2026}
+    ingestion-enabled: true
+    ingestion-token: ${DLZ_LENS_TOKEN:dlz2026}
+    mcp:
+      read-token: ${DLZ_LENS_MCP_READ_TOKEN:dlz2026}
+    storage:
+      enabled: true
+      type: sqlite
+      path: ${DLZ_LENS_STORAGE_PATH:data/lens.db}
+      mode: split
+      main:
+        type: sqlite
+        path: data/lens-main-v3.db
+        read-connections: 4
+      events:
+        type: sqlite
+        path: data/lens-events-v3.db
+        writer-threads: 1
+        reader-threads: 2
+        batch-size: 300
+        flush-interval-ms: 100
+        queue-capacity: 10000
+        max-inflight-bytes: 64MiB
+        retention-days: 7
+        max-total-size: 10GiB
+    ingestion:
+      max-concurrent-requests: 16
+      max-pending-batches: 1000
+      ack-timeout-ms: 2000
+    analysis:
+      threads: 2
+      late-event-merge-ms: 1000
