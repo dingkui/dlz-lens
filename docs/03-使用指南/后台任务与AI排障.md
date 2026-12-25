@@ -13,7 +13,7 @@
 
 ## Spring 自动采集
 
-先升级 Admin 再升级业务端 Starter，沿用已配置的 server-url 和 token。Boot 2 和 Boot 3 使用相同开关。
+先升级 Admin 再升级业务端 Starter，沿用已配置的 server-url 和 token。Boot 2、Boot 3 和 Boot 4 使用相同开关。
 
 ```properties
 dlz.lens.enabled=true

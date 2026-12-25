@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>top.dlzio</groupId>
+        <artifactId>dlz-lens-parent</artifactId>
+        <version>0.9.0</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+    <artifactId>dlz-lens-spring-boot4-starter</artifactId>
+    <name>dlz-lens-spring-boot4-starter</name>
+    <description>DLZ Lens Spring Boot 4 / Jakarta collection and remote reporting starter</description>
+    <properties>
+        <maven.compiler.source>17</maven.compiler.source>
+        <maven.compiler.target>17</maven.compiler.target>
+        <spring-boot4.version>4.0.0</spring-boot4.version>
+    </properties>
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-dependencies</artifactId>
+                <version>${spring-boot4.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.mybatis</groupId>
+                <artifactId>mybatis-spring</artifactId>
+                <version>3.0.5</version>
+                <scope>provided</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.slf4j</groupId>
+                <artifactId>slf4j-api</artifactId>
+                <version>2.0.17</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+    <dependencies>
+        <dependency>
+            <groupId>top.dlzio</groupId>
+            <artifactId>dlz-lens-client</artifactId>
+        </dependency>
+        <!-- Client-side reporting uses Jackson 2; Boot 4 defaults to Jackson 3. -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>top.dlzio</groupId>
+            <artifactId>dlz-lens-jdbc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>top.dlzio</groupId>
+            <artifactId>dlz-lens-mybatis</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>top.dlzio</groupId>
+            <artifactId>dlz-lens-http</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>top.dlzio</groupId>
+            <artifactId>dlz-lens-logback</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>top.dlzio</groupId>
+            <artifactId>dlz-lens-redis</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-autoconfigure</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-webclient</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.mybatis</groupId>
+            <artifactId>mybatis</artifactId>
+            <scope>provided</scope>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>org.mybatis</groupId>
+            <artifactId>mybatis-spring</artifactId>
+            <scope>provided</scope>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>jakarta.annotation</groupId>
+            <artifactId>jakarta.annotation-api</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Exercise the shared HTTP plugin against Spring 7; production users supply WebClient themselves. -->
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-webflux</artifactId>
+            <scope>provided</scope>
+        </dependency>
+    </dependencies>
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <version>3.1.0</version>
+                <executions>
+                    <execution>
+                        <id>generate-jakarta-sources</id>
+                        <phase>generate-sources</phase>
+                        <configuration>
+                            <target>
+                                <delete dir="${project.build.directory}/generated-sources/boot4"/>
+                                <copy todir="${project.build.directory}/generated-sources/boot4">
+                                    <fileset dir="${project.basedir}/../dlz-lens-spring-boot-starter/src/main/java" includes="**/*.java">
+                                        <!-- Boot 4 replaces TaskExecutorCustomizer with executor-specific customizers. -->
+                                        <exclude name="com/dlz/lens/starter/web/TraceTaskExecutionAutoConfiguration.java"/>
+                                    </fileset>
+                                </copy>
+                                <replace dir="${project.build.directory}/generated-sources/boot4" encoding="UTF-8" token="javax.servlet" value="jakarta.servlet"/>
+                                <replace dir="${project.build.directory}/generated-sources/boot4" encoding="UTF-8" token="javax.annotation" value="jakarta.annotation"/>
+                                <replace dir="${project.build.directory}/generated-sources/boot4" encoding="UTF-8" token="org.springframework.boot.web.reactive.function.client.WebClientCustomizer" value="org.springframework.boot.webclient.WebClientCustomizer"/>
+                                <!-- Spring 7 removed the raw status code bridges; probe the replaced APIs instead. -->
+                                <replace dir="${project.build.directory}/generated-sources/boot4" encoding="UTF-8" token="org.springframework.http.client.ClientHttpResponse#getRawStatusCode->int" value="org.springframework.http.client.ClientHttpResponse#getStatusCode->org.springframework.http.HttpStatusCode"/>
+                                <replace dir="${project.build.directory}/generated-sources/boot4" encoding="UTF-8" token="org.springframework.web.reactive.function.client.ClientResponse#rawStatusCode->int" value="org.springframework.web.reactive.function.client.ClientResponse#statusCode->org.springframework.http.HttpStatusCode"/>
+                            </target>
+                        </configuration>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>build-helper-maven-plugin</artifactId>
+                <version>3.5.0</version>
+                <executions>
+                    <execution>
+                        <id>add-boot4-sources</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>add-source</goal>
+                        </goals>
+                        <configuration>
+                            <sources>
+                                <source>${project.build.directory}/generated-sources/boot4</source>
+                            </sources>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

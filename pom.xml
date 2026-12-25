@@ -35,6 +35,7 @@
         <module>dlz-lens-plugins</module>
         <module>dlz-lens-spring-boot-starter</module>
         <module>dlz-lens-spring-boot3-starter</module>
+        <module>dlz-lens-spring-boot4-starter</module>
     </modules>
     <profiles>
         <profile>
@@ -113,6 +114,8 @@
                                 <excludeArtifact>spring-boot2-minimal-consumer</excludeArtifact>
                                 <excludeArtifact>spring-boot3-consumer</excludeArtifact>
                                 <excludeArtifact>spring-boot3-minimal-consumer</excludeArtifact>
+                                <excludeArtifact>spring-boot4-consumer</excludeArtifact>
+                                <excludeArtifact>spring-boot4-minimal-consumer</excludeArtifact>
                                 <excludeArtifact>springboot-dlzdb-web</excludeArtifact>
                                 <excludeArtifact>springboot-mybatis-standalone</excludeArtifact>
                                 <excludeArtifact>springboot-mybatis-web</excludeArtifact>

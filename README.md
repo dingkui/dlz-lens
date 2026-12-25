@@ -33,7 +33,7 @@ docker compose up -d
 
 ## 2. 接入 Spring Boot
 
-在业务应用的 `pom.xml` 中添加一个 Starter。以下示例适用于 **Spring Boot 3**，**Spring Boot 2** 请把 artifactId 换成 `dlz-lens-spring-boot-starter`。
+在业务应用的 `pom.xml` 中添加一个 Starter。以下示例适用于 **Spring Boot 3**；**Spring Boot 4** 请把 artifactId 换成 `dlz-lens-spring-boot4-starter`，**Spring Boot 2** 请换成 `dlz-lens-spring-boot-starter`。
 
 ```xml
 <dependency>

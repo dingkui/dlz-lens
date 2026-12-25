@@ -17,10 +17,10 @@ for module in (ROOT / "dlz-lens-plugins").glob("*/pom.xml"):
     RULES[str(module.parent.relative_to(ROOT))] = (
         {"protocol", module.parent.name.removeprefix("dlz-lens-")},
         {"dlz-lens-protocol"}, 52)
-for module in ("dlz-lens-spring-boot-starter", "dlz-lens-spring-boot3-starter"):
+for module in ("dlz-lens-spring-boot-starter", "dlz-lens-spring-boot3-starter", "dlz-lens-spring-boot4-starter"):
     RULES[module] = ({"protocol", "client", "starter", "mybatis", "jdbc", "http", "redis", "logback"},
                      {"dlz-lens-client", "dlz-lens-jdbc", "dlz-lens-mybatis", "dlz-lens-http", "dlz-lens-redis", "dlz-lens-logback"},
-                     52 if "boot3" not in module else 61)
+                     52 if "boot3" not in module and "boot4" not in module else 61)
 errors = []
 checked = []
 
@@ -56,10 +56,10 @@ for module, (allowed, edges, max_major) in RULES.items():
         errors.append(f"{module}: expected one built JAR, found {len(jars)}; run mvn -Padmin clean verify")
         continue
     with zipfile.ZipFile(jars[0]) as archive:
-        if module in ("dlz-lens-spring-boot-starter", "dlz-lens-spring-boot3-starter"):
-            boot3 = "boot3" in module
+        if module in ("dlz-lens-spring-boot-starter", "dlz-lens-spring-boot3-starter", "dlz-lens-spring-boot4-starter"):
+            modern = "boot3" in module or "boot4" in module
             registration = ("META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports"
-                            if boot3 else "META-INF/spring.factories")
+                            if modern else "META-INF/spring.factories")
             configs = archive.read(registration).decode("utf-8")
             for name in ("DataSourceBeanPostProcessor", "MdcWebTraceAutoConfiguration", "MdcWebTraceFilter",
                          "StoryEntryInterceptor", "TraceTaskDecorator", "TraceTaskExecutionAutoConfiguration",
@@ -68,7 +68,7 @@ for module, (allowed, edges, max_major) in RULES.items():
                 if path not in archive.namelist():
                     errors.append(f"{module}: missing {path}")
                 elif name == "WebTraceFilter":
-                    servlet = b"jakarta/servlet/" if boot3 else b"javax/servlet/"
+                    servlet = b"jakarta/servlet/" if modern else b"javax/servlet/"
                     if servlet not in archive.read(path):
                         errors.append(f"{module}: wrong Servlet namespace")
                 if name.endswith("AutoConfiguration") and f"com.dlz.lens.starter.web.{name}" not in configs:

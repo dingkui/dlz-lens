@@ -4,7 +4,8 @@
 
 - `spring-boot2-consumer`：验证 Spring Boot 2 / `javax.servlet` 接入。
 - `spring-boot3-consumer`：验证 Spring Boot 3 / `jakarta.servlet` 接入。
-- `spring-boot2-minimal-consumer` / `spring-boot3-minimal-consumer`：仅基本 Boot（去除默认日志实现）与一个 Lens Starter；没有 Web、数据库或可选客户端依赖，也不自行声明 Jackson。真实启动后向本地 HTTP 接收器发送带认证的压缩状态心跳，验证最小运行依赖、应用名回退与自定义 Admin 根路径。
+- `spring-boot4-consumer`：验证 Spring Boot 4.0 / `jakarta.servlet` 与 Spring 7 下的接入。
+- `spring-boot2-minimal-consumer` / `spring-boot3-minimal-consumer` / `spring-boot4-minimal-consumer`：仅基本 Boot（去除默认日志实现）与一个 Lens Starter；没有 Web、数据库或可选客户端依赖，也不自行声明 Jackson。真实启动后向本地 HTTP 接收器发送带认证的压缩状态心跳，验证最小运行依赖、应用名回退与自定义 Admin 根路径。
 
 - plugin-runtime 验证五个插件与 Client 的真实协作。
 

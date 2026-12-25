@@ -11,7 +11,7 @@ HTTP 出站调用采集插件。
 
 ## 用法
 
-使用 Boot 2 或 Boot 3 Starter 时，HTTP 插件已随 Starter 引入，无需重复添加依赖。将客户端交给 Spring 管理以便自动增强。在业务 Bean 内部直接用 `new RestTemplate()` 创建的实例不会因此成为 Spring Bean。
+使用 Boot 2、Boot 3 或 Boot 4 Starter 时，HTTP 插件已随 Starter 引入，无需重复添加依赖。将客户端交给 Spring 管理以便自动增强。在业务 Bean 内部直接用 `new RestTemplate()` 创建的实例不会因此成为 Spring Bean。
 
 单独使用插件并自行装配时添加以下依赖。
 
