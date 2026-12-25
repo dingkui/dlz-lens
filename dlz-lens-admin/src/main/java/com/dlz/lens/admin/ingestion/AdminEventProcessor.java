@@ -1,21 +1,36 @@
 package com.dlz.lens.admin.ingestion;
 
+import com.dlz.lens.admin.analysis.StoryCatalog;
+import com.dlz.lens.admin.analysis.StoryCompiler;
+import com.dlz.lens.admin.analysis.StoryEngine;
+import com.dlz.lens.admin.analysis.StoryStore;
+import com.dlz.lens.admin.config.AdminProcessingConfig;
+import com.dlz.lens.admin.model.RequestTrace;
+import com.dlz.lens.admin.model.SqlRecord;
+import com.dlz.lens.admin.storage.InMemoryStorage;
+import com.dlz.lens.admin.storage.RunCleanup;
+import com.dlz.lens.protocol.model.BuildIdentity;
+import com.dlz.lens.protocol.transport.TraceCompletion;
 import lombok.Getter;
 import lombok.Setter;
 
-import com.dlz.lens.admin.analysis.*;
-import com.dlz.lens.admin.config.AdminProcessingConfig;
-import com.dlz.lens.admin.model.*;
-import com.dlz.lens.admin.storage.InMemoryStorage;
-import com.dlz.lens.protocol.model.*;
-import com.dlz.lens.protocol.transport.*;
-
 import java.util.*;
-import java.util.function.Consumer;
-import com.dlz.lens.admin.storage.RunCleanup;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Consumer;
 
+/**
+ * Admin 内存事件处理器：调度接收后的事实到内存存储、故事引擎与各扩展监听器，是 Admin 分析侧的核心协调器。
+ *
+ * <p>职责：</p>
+ * <ul>
+ * <li>接收并批量收集 {@link SqlRecord}（含来自接收端/回放的数据），规范化后写入有界 {@link InMemoryStorage}；</li>
+ * <li>驱动 {@link StoryEngine} 编译故事并更新目录；</li>
+ * <li>通过监听器机制通知 SQL 事件监听、Trace 完成、清理与关闭事件；</li>
+ * <li>维护接收数、脱敏失败数、关闭失败数与诊断信息；</li>
+ * <li>实现 AutoCloseable，关闭时按顺序通知关闭监听器并清理资源。</li>
+ * </ul>
+ */
 public final class AdminEventProcessor implements AutoCloseable {
     @Getter private final AdminProcessingConfig config;
     @Getter private final InMemoryStorage storage;
@@ -62,6 +77,9 @@ public final class AdminEventProcessor implements AutoCloseable {
         collectBatch(Collections.singletonList(record));
     }
 
+/**
+ * 批量接收 SqlRecord：写入内存存储、驱动故事引擎并通知 SQL 事件监听器。所有分析侧异常不影响已接收记录。
+ */
     public synchronized void collectBatch(List<SqlRecord> records) {
         Set<RequestTrace> changed = new LinkedHashSet<>();
         try {

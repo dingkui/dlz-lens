@@ -10,8 +10,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.core.task.TaskDecorator;
 
 /**
- * 为 Spring Boot 默认应用线程池安装 TraceTaskDecorator。
- * 自行创建且不经过 Boot TaskExecutorBuilder 的线程池仍需显式设置该 decorator。
+ * 任务执行上下文传播自动配置：在 Boot 的 TaskExecutionAutoConfiguration 之前注册 {@link TraceTaskDecorator} 并通过 TaskExecutorCustomizer 安装到默认应用线程池；自定义且不经过 TaskExecutorBuilder 的线程池需显式设置 decorator。
  */
 @Configuration(proxyBeanMethods = false)
 @AutoConfigureBefore(name = "org.springframework.boot.autoconfigure.task.TaskExecutionAutoConfiguration")

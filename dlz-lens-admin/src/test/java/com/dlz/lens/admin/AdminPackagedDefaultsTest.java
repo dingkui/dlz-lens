@@ -14,6 +14,9 @@ import java.util.Properties;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * 打包默认凭据测试：验证仅实际生效的默认值告警、环境变量覆盖后不告警、自定义令牌不能与内置共用、默认端口与快速开始一致。
+ */
 @ExtendWith(OutputCaptureExtension.class)
 class AdminPackagedDefaultsTest {
 

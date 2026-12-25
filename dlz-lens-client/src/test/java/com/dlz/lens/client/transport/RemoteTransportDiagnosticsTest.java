@@ -8,6 +8,9 @@ import java.net.InetSocketAddress;
 import java.util.concurrent.atomic.AtomicInteger;
 import static org.assertj.core.api.Assertions.*;
 
+/**
+ * 远程传输诊断测试：验证等待、失败与恢复状态可被正确上报，且诊断信息不包含令牌或原始错误内容。
+ */
 class RemoteTransportDiagnosticsTest {
     @Test void reportsWaitingFailureAndRecoveryWithoutTokensOrRawErrors() throws Exception {
         AtomicInteger response = new AtomicInteger(503);

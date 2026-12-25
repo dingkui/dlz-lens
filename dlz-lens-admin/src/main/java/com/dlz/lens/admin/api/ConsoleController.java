@@ -1,29 +1,28 @@
 package com.dlz.lens.admin.api;
 
+import com.dlz.lens.admin.analysis.*;
 import com.dlz.lens.admin.config.LensAdminProperties;
-import com.dlz.lens.admin.workspace.TraceEvidenceSupport;
-import com.dlz.lens.admin.security.ConsoleAccessControl;
-import com.dlz.lens.admin.ws.SqlWebSocketHandler;
 import com.dlz.lens.admin.ingestion.AdminEventProcessor;
+import com.dlz.lens.admin.model.RequestTrace;
 import com.dlz.lens.admin.model.SqlDigestStat;
 import com.dlz.lens.admin.model.SqlRecord;
+import com.dlz.lens.admin.security.ConsoleAccessControl;
 import com.dlz.lens.admin.storage.InMemoryStorage;
-import com.dlz.lens.admin.model.RequestTrace;
-import com.dlz.lens.admin.model.RuntimeEvent;
-import com.dlz.lens.admin.analysis.*;
+import com.dlz.lens.admin.ws.SqlWebSocketHandler;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpSession;
 import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * SQL Console REST API Controller
- * <p>P1 采用单应用内嵌模式，数据由 {@link AdminEventProcessor} 写入有界的 {@link InMemoryStorage}。</p>
+ * SQL Console REST API 控制器：提供记录、统计、Trace、故事回放、监控与配置等浏览器查询接口。
+ *
+ * <p>设计要点：数据来自 {@link AdminEventProcessor} 写入的有界 {@link InMemoryStorage}；所有查询参数做边界与分页保护；未认证/非法参数/不可用状态统一转换为明确的 HTTP 错误响应；WebSocket 在线数等状态也在此暴露。</p>
  */
 @RestController
 public class ConsoleController {

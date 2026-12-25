@@ -10,6 +10,9 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
+/**
+ * 线程池上下文装饰器测试：验证 trace 传播到工作线程并在结束后清理。
+ */
 class TraceTaskDecoratorTest {
 
     @Test

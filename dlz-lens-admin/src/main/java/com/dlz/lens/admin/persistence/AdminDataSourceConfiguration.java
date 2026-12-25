@@ -1,17 +1,21 @@
 package com.dlz.lens.admin.persistence;
 
 import com.dlz.lens.admin.config.LensAdminProperties;
-
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.context.annotation.*;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
-import java.nio.file.*;
+import javax.sql.DataSource;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.Properties;
 
-import javax.sql.DataSource;
-
+/**
+ * Admin 数据源配置：创建 Admin 专属 DataSource Bean（用于文档存储与故事目录持久化），与业务应用数据源隔离。
+ */
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(LensAdminProperties.class)
 public class AdminDataSourceConfiguration {

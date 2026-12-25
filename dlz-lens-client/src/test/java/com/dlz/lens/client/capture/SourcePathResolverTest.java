@@ -14,8 +14,7 @@ import com.dlz.lens.protocol.model.CallerInfo;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * SourcePathResolver 单元测试
- * <p>通过测试类自身的 class 定位 code source 目录，验证能推导出 src/main/java 或 src/test/java 下的源码路径。</p>
+ * 源码路径解析测试：验证 classpath 类能解析出绝对路径、未知类返回 null、null/空输入安全、显式模块映射支持打包类和未命中缓存失效、Gradle 输出目录能匹配对应源码集。
  */
 class SourcePathResolverTest {
 

@@ -2,18 +2,44 @@ package com.dlz.lens.client.capture;
 
 import com.dlz.lens.client.config.CaptureConfig;
 import com.dlz.lens.protocol.model.*;
-import com.dlz.lens.protocol.plugin.*;
+import com.dlz.lens.protocol.plugin.CaptureRecord;
 
-import java.util.List;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.List;
 import java.util.ServiceLoader;
 
-/** Converts stack/MyBatis evidence into explicit Caller V2 anchors. */
+/**
+ * 来源锚点解析器（Caller V2）：把已有调用方、调用栈、MyBatis 位置、框架归属等证据
+ * 统一转换为带角色、来源、置信度的 {@link SourceAnchorSet}。
+ *
+ * <p>解析顺序与证据来源：</p>
+ * <ol>
+ *   <li>保留记录中已有的锚点（如插件直接写入的）；</li>
+ *   <li>由 {@code CallerInfo} 生成 {@code BUSINESS_ORIGIN} 锚点：命中一方业务包置信度 0.95，
+ *       仅因“第一个非框架帧”选中时 0.65；</li>
+ *   <li>由调用栈生成最多 3 个 {@code DIRECT_CALLER} 锚点：最近帧优先，一方帧置信度递减
+ *       （0.90、0.82、0.74），非一方帧固定 0.35；</li>
+ *   <li>由 {@code MapperLocation} 生成 {@code FRAMEWORK_OWNER}（Mapper 方法）、
+ *       {@code DEFINITION_SITE}（接口定义）、{@code EXECUTION_SITE}（XML statement 或 Provider 方法）；</li>
+ *   <li>由 {@code frameworkOwner} 字段生成 Feign 的 {@code FRAMEWORK_OWNER} 锚点；</li>
+ *   <li>依次调用所有 {@link SourceAnchorContributor} 补充证据。</li>
+ * </ol>
+ *
+ * <p>线程安全：contributors 列表通过 synchronized 保护；{@code resolve} 的贡献者遍历与
+ * {@code register} 互斥。缺少证据时不构造锚点，对应字段保持未知。</p>
+ */
 public class SourceAnchorResolver {
+    /** 采集配置（用于判断一方业务包） */
     private final CaptureConfig config;
+    /** 已加载的来源贡献者（按 order 排序） */
     private final List<SourceAnchorContributor> contributors = new ArrayList<>();
 
+    /**
+     * 构造解析器：通过 ServiceLoader 自动发现并加载贡献者，然后按 order 排序。
+     *
+     * @param config 采集配置
+     */
     public SourceAnchorResolver(CaptureConfig config) {
         this.config = config;
         for (SourceAnchorContributor contributor : ServiceLoader.load(SourceAnchorContributor.class)) {
@@ -22,12 +48,23 @@ public class SourceAnchorResolver {
         contributors.sort(Comparator.comparingInt(SourceAnchorContributor::order));
     }
 
+    /**
+     * 注册一个来源贡献者（线程安全），注册后重新按 order 排序。
+     *
+     * @param contributor 贡献者，null 忽略
+     */
     public synchronized void register(SourceAnchorContributor contributor) {
         if (contributor == null) return;
         contributors.add(contributor);
         contributors.sort(Comparator.comparingInt(SourceAnchorContributor::order));
     }
 
+    /**
+     * 解析一条记录的全部来源锚点。
+     *
+     * @param record 采集记录（读取 caller、callStack、mapperLocation、frameworkOwner 等）
+     * @return 去重后的来源锚点集合
+     */
     public SourceAnchorSet resolve(CaptureRecord record) {
         SourceAnchorSet result = SourceAnchorSet.empty();
         if (record.getSourceAnchors() != null) {
@@ -70,6 +107,7 @@ public class SourceAnchorResolver {
         return result;
     }
 
+    /** 由出站 HTTP 的框架归属字段生成 Feign FRAMEWORK_OWNER 锚点（置信度 0.98） */
     private void addFrameworkOwner(SourceAnchorSet result, CaptureRecord record) {
         if (record.getFrameworkOwner() == null) return;
         SourceAnchor owner = new SourceAnchor();
@@ -84,6 +122,12 @@ public class SourceAnchorResolver {
         result.add(owner);
     }
 
+    /**
+     * 由 MyBatis 位置生成来源锚点：
+     * Mapper 方法（FRAMEWORK_OWNER，0.98/0.4）、接口定义（DEFINITION_SITE，0.95/0.7）、
+     * XML statement（EXECUTION_SITE，行号>1 时 0.98 否则 0.7）、Provider 方法（EXECUTION_SITE，0.95）。
+     * 缺失的字段不生成对应锚点。
+     */
     private void addMapperAnchors(SourceAnchorSet result, MapperLocation mapper) {
         SourceAnchor owner = new SourceAnchor();
         owner.setRole(SourceAnchorRole.FRAMEWORK_OWNER);
@@ -134,6 +178,7 @@ public class SourceAnchorResolver {
         }
     }
 
+    /** 由 CallerInfo 构造 BUSINESS_ORIGIN 锚点，补齐文件路径与仓内相对路径 */
     private SourceAnchor fromCaller(CallerInfo caller, SourceAnchorRole role,
                                     SourceAnchorProvenance provenance, double confidence, String reason) {
         SourceAnchor anchor = new SourceAnchor();
@@ -150,6 +195,10 @@ public class SourceAnchorResolver {
         return anchor;
     }
 
+    /**
+     * 判断类名是否属于一方业务代码：排除动态代理类名；若配置了包含包，则必须匹配其一；
+     * 否则不在排除包内即视为一方。
+     */
     private boolean isFirstParty(String className) {
         if (className == null) return false;
         if (className.contains("$$") || className.contains("$Proxy") || className.contains("CGLIB")) return false;
@@ -161,6 +210,10 @@ public class SourceAnchorResolver {
         return true;
     }
 
+    /**
+     * 从绝对路径截取仓库相对路径：保留 {@code src/main/java/...} 或 {@code src/main/resources/...} 部分，
+     * 无法识别时返回 null。
+     */
     static String repoRelative(String path) {
         if (path == null) return null;
         String normalized = path.replace('\\', '/');
@@ -171,12 +224,14 @@ public class SourceAnchorResolver {
         return null;
     }
 
+    /** 取路径最后一段作为文件名 */
     private String fileName(String path) {
         String normalized = path.replace('\\', '/');
         int slash = normalized.lastIndexOf('/');
         return slash >= 0 ? normalized.substring(slash + 1) : normalized;
     }
 
+    /** 取全限定类名的简单类名，null 返回 "Unknown" */
     private String simpleName(String className) {
         if (className == null) return "Unknown";
         int dot = className.lastIndexOf('.');

@@ -5,13 +5,25 @@ import com.dlz.lens.admin.model.RequestTrace;
 import com.dlz.lens.admin.persistence.EvidenceDatabase;
 import com.dlz.lens.protocol.model.TriggerType;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.extern.slf4j.Slf4j;
+
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
-/** Versioned catalog. Only retained finalized traces contribute to live sample counts. */
+/**
+ * 业务目录：以应用/构建/入口为粒度的版本化知识目录。
+ *
+ * <p>实现要点：</p>
+ * <ul>
+ * <li>仅保留态（retained）的已完成请求为实时样本计数提供依据；条目含绑定、倒排索引（sources/nodes/families/paths）、知识修订与状态（MISSING/CURRENT/UNVERIFIED/STALE）；</li>
+ * <li>支持入口登记、合并、发布/确认知识修订（带乐观锁 revision 与租约 Lease 防并发覆盖）、搜索（含 n-gram 索引）与按应用移除；</li>
+ * <li>持久化到 {@link EvidenceDatabase}，启动时恢复，限制条目上限。</li>
+ * </ul>
+ */
+@Slf4j
 public final class BusinessCatalog {
     private static final String NS = "business-entry-v1";
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -110,7 +122,7 @@ public final class BusinessCatalog {
             e.sources.add("RUNTIME");
             merge(e);
         } catch (RuntimeException ex) {
-            org.slf4j.LoggerFactory.getLogger(BusinessCatalog.class).warn("Catalog observation failed ({})",ex.getClass().getSimpleName());
+            log.warn("Catalog observation failed ({})",ex.getClass().getSimpleName());
         }
     }
 

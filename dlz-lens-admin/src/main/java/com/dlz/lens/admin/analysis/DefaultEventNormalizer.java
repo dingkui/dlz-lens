@@ -1,13 +1,17 @@
 package com.dlz.lens.admin.analysis;
 
 import com.dlz.lens.admin.feature.SqlDigest;
-import com.dlz.lens.protocol.model.ExecuteType;
 import com.dlz.lens.admin.model.SqlRecord;
+import com.dlz.lens.protocol.model.ExecuteType;
 
 import java.net.URI;
 import java.util.Locale;
 
-/** Default privacy-preserving normalization profile. Values never enter path identity. */
+/**
+ * 默认事件归一化器（隐私保护配置）：把原始事件转换为确定性的规范化 token。
+ *
+ * <p>设计原则：参数值、URL 动态段、SQL 字面量等具体值绝不进入路径身份；同一模式的请求得到相同 token，不同动态值不拆分 Story Type。输出同时保留展示用 token 与用于 Story 身份的高基数变体剔除 token。</p>
+ */
 public class DefaultEventNormalizer implements EventNormalizer {
     public static final String VERSION = "default-v3";
 

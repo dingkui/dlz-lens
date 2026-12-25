@@ -15,7 +15,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Golden classification cases for dynamic values, loops, outcomes and behavior changes. */
+/**
+ * 故事黄金用例测试：验证动态值保持同类型、语义与结果变化产生新类型、重复次数只是指标且发现不拆分类型、展示上限后的结构变化仍改变精确查询变体。
+ */
 class StoryGoldenCasesTest {
     private final StoryCompiler compiler = new StoryCompiler();
 

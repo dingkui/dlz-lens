@@ -7,6 +7,9 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * 路由登记测试：验证上报 HTTP 方法与模板且不调用 Controller。
+ */
 class MappingRegistrationTest {
     public void save() {}
 

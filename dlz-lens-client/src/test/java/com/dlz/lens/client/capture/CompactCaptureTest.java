@@ -9,6 +9,9 @@ import org.junit.jupiter.api.Test;
 import java.util.*;
 import static org.assertj.core.api.Assertions.*;
 
+/**
+ * 精简采集测试：验证确认仅空结果阻塞 Redis 等待会被聚合，且真实异常保持原样。
+ */
 class CompactCaptureTest {
     @Test void confirmedIdleOnlyAndRealExceptionPreserved() {
         CaptureConfig cfg=new CaptureConfig();

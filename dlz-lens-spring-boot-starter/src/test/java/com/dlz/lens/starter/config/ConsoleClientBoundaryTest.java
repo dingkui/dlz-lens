@@ -5,6 +5,9 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+/**
+ * 客户端边界测试：验证 Starter 不打包浏览器服务端类或静态控制台资源。
+ */
 class ConsoleClientBoundaryTest {
 
     @Test

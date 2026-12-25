@@ -5,17 +5,35 @@ import com.dlz.lens.admin.ingestion.PackedBatch;
 import com.dlz.lens.admin.storage.InMemoryStorage;
 import com.dlz.lens.admin.workspace.TraceSearchService;
 import com.dlz.lens.protocol.model.EventRecord;
-import com.dlz.lens.protocol.transport.*;
-import com.fasterxml.jackson.databind.*;
+import com.dlz.lens.protocol.transport.EventAcknowledgement;
+import com.dlz.lens.protocol.transport.EventBatch;
+import com.dlz.lens.protocol.transport.TraceCompletion;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-import java.io.*;
-import java.nio.file.*;
-import java.util.*;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
 import static com.dlz.lens.admin.persistence.LensEventStore.*;
 
-/** Split SQLite journal. Only the detail commit controls the agent ACK. */
+/**
+ * 双库 SQLite 日志：明细库保存事实、回执、字典与投影任务，主库保存执行投影与故事；只以明细库事务提交作为 Agent 确认依据。
+ *
+ * <p>实现要点：</p>
+ * <ul>
+ * <li>初始化索引、字典表（含引用计数触发器自动回收）、投影工作表与批次工作表；</li>
+ * <li>接收时原子写入批次、回执与待处理任务；</li>
+ * <li>后台按修订号幂等投影到主库，旧修订不覆盖新修订；</li>
+ * <li>保留到期清理时级联释放字典与任务，支持容量/天数阈值与诊断统计。</li>
+ * </ul>
+ */
 public final class SplitJournal implements AutoCloseable {
     private static final ObjectMapper JSON=new ObjectMapper();
     private final LensStorePair pair;

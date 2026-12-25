@@ -12,6 +12,9 @@ import java.util.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+/**
+ * 调查服务测试：验证最近缓冲驱逐后可重开保存证据并展示单次观测变化、拒绝不同显式输入/场景/环境/路由/方法/应用、不完整或未终结证据绝不成为修复结论、后到的现场标签不能改写已保存基线比较条件、拒绝同一实例或未知接口身份且不发布误导性修复增量、对比分离的现场证据且不改变原始采集数据、报告包含有用事实与来源位置但不含秘密/绝对路径/执行 SQL、校验恰好一个 after 及缺失或畸形保存引用。
+ */
 class InvestigationServiceTest {
     @TempDir Path directory;
 

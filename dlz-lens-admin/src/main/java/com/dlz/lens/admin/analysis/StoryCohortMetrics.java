@@ -1,14 +1,18 @@
 package com.dlz.lens.admin.analysis;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Getter;
 import lombok.Setter;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
 import java.io.Serializable;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Bounded duration histogram plus metrics for observations with identical test labels. */
+/**
+ * 同标签观测队列的有界耗时直方图与指标聚合：记录观测数、错误数、耗时分布（累计桶）、P95/平均耗时、错误率，以及场景/输入/环境标签与 Finding 计数。
+ *
+ * <p>直方图有界保证内存可控，合并操作支持从多个队列汇总 P95。</p>
+ */
 @Getter
 public class StoryCohortMetrics implements Serializable {
     private static final long serialVersionUID = 1L;

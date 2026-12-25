@@ -1,10 +1,10 @@
 package com.dlz.lens.admin.persistence;
 
-import lombok.Getter;
-
 import com.dlz.db.DB;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.Getter;
 
+import javax.sql.DataSource;
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
@@ -15,9 +15,11 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.Supplier;
 
-import javax.sql.DataSource;
-
-/** Admin document persistence through the normal DLZ-DB adapter and Spring transactions. */
+/**
+ * Admin 文档持久化：基于 DLZ-DB 适配器与 Spring 事务的统一文档存储（lens_console_document），支持 SQLite/MySQL/H2 等方言识别与校验、schema 版本管理、超过 64 MiB 的文档拒绝、按 namespace 键的 put/get/list/delete/clear/retain 与诊断。
+ *
+ * <p>可选持有 {@link SplitJournal}：开启双库模式时承载明细日志与投影能力。</p>
+ */
 public final class EvidenceDatabase implements AutoCloseable {
     public static final String DOCUMENT_TABLE = "lens_console_document";
     public static final int SCHEMA_VERSION = 1;

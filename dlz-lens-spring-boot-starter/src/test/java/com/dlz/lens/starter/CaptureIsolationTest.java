@@ -13,6 +13,9 @@ import org.springframework.boot.test.context.FilteredClassLoader;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import static org.assertj.core.api.Assertions.*;
 
+/**
+ * 采集隔离测试：缺失可选依赖或 Servlet 不影响非 Web 启动、总开关关闭不安装任何适配器且手动 API 为空操作、畸形端点或非法容量不导致业务上下文失败、非法属性类型只禁用采集、非法总开关跳过适配器且不阻断启动。
+ */
 class CaptureIsolationTest {
     private ApplicationContextRunner runner() {
         return new ApplicationContextRunner().withConfiguration(AutoConfigurations.of(

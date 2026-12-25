@@ -19,6 +19,9 @@ import static org.assertj.core.api.Assertions.*;
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT,properties={
         "dlz.lens.password=it-only-console","dlz.lens.mcp.read-token=it-only-read",
         "server.address=127.0.0.1","dlz.lens.performance-enabled=false","dlz.lens.ingestion-token=upload-test"})
+/**
+ * 双库模式 HTTP 集成测试：验证 JSONL/文件确认、持久化与重复批次回执行为。
+ */
 @org.springframework.test.annotation.DirtiesContext(classMode=org.springframework.test.annotation.DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 class SplitHttpIT {
     @TempDir static Path dir;

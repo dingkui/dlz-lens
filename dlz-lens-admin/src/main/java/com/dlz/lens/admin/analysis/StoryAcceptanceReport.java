@@ -6,7 +6,11 @@ import lombok.Setter;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Serializable report; INCONCLUSIVE means missing or mismatched evidence, not a pass. */
+/**
+ * Story 验收报告（可序列化）：包含总体状态（PASS/FAIL/INCONCLUSIVE）、生成时间、请求规则、差异结果、逐条规则结果与备注。
+ *
+ * <p>注意：INCONCLUSIVE 表示证据缺失或不匹配，不能当作通过。可离线复现于 CI。</p>
+ */
 public class StoryAcceptanceReport {
     @Getter @Setter private String status = "PASS";
     @Getter @Setter private long generatedAt = System.currentTimeMillis();

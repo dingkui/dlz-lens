@@ -29,7 +29,9 @@ import java.util.zip.GZIPInputStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Runs the Spring 5 compiled HTTP plugin on a Spring 6 WebClient and the actual gzip HTTP transport. */
+/**
+ * Boot 3 WebClient 远程上报测试：验证 Spring 6 下 WebClient 调用正确结束并上报响应证据。
+ */
 class WebClientRemoteReportingTest {
     @ParameterizedTest
     @ValueSource(ints = {200, 502, 599})

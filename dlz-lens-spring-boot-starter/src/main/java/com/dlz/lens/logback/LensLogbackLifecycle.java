@@ -8,6 +8,11 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.DisposableBean;
 import org.springframework.beans.factory.InitializingBean;
 
+/**
+ * Logback 采集生命周期：容器初始化时把 {@link LensLogbackAppender} 挂到 ROOT logger 并启动，向集成注册表上报 installed/degraded；销毁时从 ROOT logger 摘除并停止 appender。
+ *
+ * <p>注意：LoggerFactory 仅用于获取 LoggerContext，不自行声明日志记录器。采集未启动或 Logger 实现非 Logback 时直接跳过。</p>
+ */
 public class LensLogbackLifecycle implements InitializingBean, DisposableBean {
     private final CaptureService collector;
     private final LensLogbackProperties properties;

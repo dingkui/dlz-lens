@@ -1,15 +1,18 @@
 package com.dlz.lens.admin.workspace;
 
-import com.dlz.lens.admin.config.AdminProcessingConfig;
-import com.dlz.lens.protocol.model.SourceAnchor;
-import com.dlz.lens.admin.security.DefaultLensSanitizer;
 import com.dlz.lens.admin.analysis.DefaultEventNormalizer;
+import com.dlz.lens.admin.config.AdminProcessingConfig;
 import com.dlz.lens.admin.model.RequestTrace;
+import com.dlz.lens.admin.security.DefaultLensSanitizer;
+import com.dlz.lens.protocol.model.SourceAnchor;
+
 import java.net.URI;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Presentation policy for shareable investigation material; never exports execution SQL or absolute files. */
+/**
+ * 可分享调查材料的展示隐私策略：对文本、标识符、路由、来源路径与 Markdown 输出做保守处理，绝不导出可执行 SQL 或绝对文件路径。
+ */
 final class InvestigationPrivacy {
     private static final DefaultLensSanitizer SANITIZER = new DefaultLensSanitizer(new AdminProcessingConfig());
     private InvestigationPrivacy() {}

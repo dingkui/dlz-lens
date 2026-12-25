@@ -14,7 +14,11 @@ import org.springframework.http.server.ServerHttpResponse;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
 
-/** Inspect only the result envelope. Never buffer or serialize the response. */
+/**
+ * 业务结果回调（ResponseBodyAdvice）：只检查响应信封结构，不缓冲也不重新序列化响应体。
+ *
+ * <p>仅在存在请求上下文且响应为 JSON 时，从 Map 或 Bean 的 success/code/message(msg) 字段推断业务失败：success=false 直接标记；否则当存在 message/msg 时，若 code 与配置的 {@code dlz.lens.business-success-code} 不同则记录 code=... 或通用失败描述。自定义 Map/accessor 异常被吞掉，绝不影响响应。</p>
+ */
 @ControllerAdvice
 @Order(Ordered.LOWEST_PRECEDENCE)
 public final class BusinessResultAdvice implements ResponseBodyAdvice<Object> {

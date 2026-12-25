@@ -13,6 +13,9 @@ import org.springframework.boot.test.context.FilteredClassLoader;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import static org.assertj.core.api.Assertions.*;
 
+/**
+ * Boot 3（Jakarta）采集隔离测试：与 Boot 2 共用同一套隔离契约，验证缺失可选依赖、总开关关闭、畸形配置与非法属性均不影响业务启动。
+ */
 class CaptureIsolationTest {
     private ApplicationContextRunner runner() {
         return new ApplicationContextRunner().withConfiguration(AutoConfigurations.of(

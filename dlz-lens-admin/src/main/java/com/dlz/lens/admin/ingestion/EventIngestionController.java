@@ -4,23 +4,22 @@ package com.dlz.lens.admin.ingestion;
 import com.dlz.lens.protocol.transport.EventAcknowledgement;
 import com.dlz.lens.protocol.transport.EventBatch;
 import com.fasterxml.jackson.databind.ObjectMapper;
-
 import jakarta.servlet.http.HttpServletRequest;
-
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.context.request.async.DeferredResult;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
-import java.util.zip.GZIPInputStream;
 import java.util.concurrent.*;
-import org.springframework.web.context.request.async.DeferredResult;
+import java.util.zip.GZIPInputStream;
 
 /**
- * Private agent ingestion endpoint. Authentication is handled by ConsoleSecurityFilter agent-token
- * branch.
+ * 私有 Agent 数据接收控制器：暴露 Admin 根路径下的接收端点（JSON 批次、性能模式 NDJSON/文件接管、入口登记等）。
+ *
+ * <p>实现要点：认证与安全由 {@link ConsoleSecurityFilter} 的 agent-token 分支统一处理；解码、限流与持久化交给 {@link EventIngestionService}/{@link FastIngestion}；服务未就绪时返回 503；支持 gzip 压缩体、解压/展开大小上限与有界异步响应。</p>
  */
 @RestController
 public final class EventIngestionController {

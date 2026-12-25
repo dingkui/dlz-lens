@@ -1,12 +1,12 @@
 package com.dlz.lens.admin.security;
 
 import com.dlz.lens.admin.config.LensAdminProperties;
-import org.springframework.web.filter.OncePerRequestFilter;
-
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.web.filter.OncePerRequestFilter;
+
 import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -15,7 +15,17 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 
-/** 为 Console 页面/API 添加安全响应头，并统一保护 REST API。 */
+/**
+ * Console 安全过滤器（OncePerRequestFilter）：为页面/API 添加安全响应头，并统一保护 REST API、Agent 接收端点与 MCP 端点。
+ *
+ * <p>保护策略：</p>
+ * <ul>
+ * <li>Agent 接收端点使用独立 Bearer Token（常量时间比较）；</li>
+ * <li>MCP 使用独立 token（写入工具区分 writer token），并校验收到的协议版本与 JSON Content-Type；</li>
+ * <li>浏览器/非 GET 请求校验 Origin/Referer 同源，防止 CSRF；</li>
+ * <li>未认证 API 返回 401，越权返回 403，未配置令牌返回 503。</li>
+ * </ul>
+ */
 public final class ConsoleSecurityFilter extends OncePerRequestFilter {
 
     private final String basePath;
@@ -41,6 +51,9 @@ public final class ConsoleSecurityFilter extends OncePerRequestFilter {
     }
 
     @Override
+/**
+ * 统一过滤入口：添加安全响应头；按路径区分 MCP/Agent/浏览器 API 鉴权；校验令牌常量时间比较、Origin 同源与 MCP 协议/Content-Type；拒绝时输出对应 401/403/400/503。
+ */
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
         addSecurityHeaders(response);

@@ -3,7 +3,11 @@ package com.dlz.lens.starter.integration;
 import org.springframework.beans.factory.config.BeanPostProcessor;
 import java.util.function.Supplier;
 
-/** Only guards Lens installation; it never catches and retries a business invocation. */
+/**
+ * 带保护的采集 BeanPostProcessor 包装器：只保护 Lens 安装过程，不捕获也不重试业务调用。
+ *
+ * <p>构造时创建真实后置处理器，失败则登记适配器降级；处理后若 Bean 被替换则标记已安装；对 RestTemplate 这种原地修改拦截器列表的 Bean，额外反射检查实际拦截器中是否已含 Lens 拦截器再标记 installed；任何安装异常只降级并返回原始 Bean。</p>
+ */
 public final class GuardedCapturePostProcessor implements BeanPostProcessor {
     private final String key;
     private final CaptureIntegrationRegistry registry;

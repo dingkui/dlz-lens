@@ -13,7 +13,11 @@ import org.springframework.util.ClassUtils;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 
-/** Uses the application's existing Spring proxy infrastructure. No broker dependencies. */
+/**
+ * 后台任务 AOP 顾问：为应用已有 Spring 代理中的同步后台处理器开启独立故事。
+ *
+ * <p>识别注解：{@code @Scheduled/@Schedules} → SCHEDULED，KafkaListener/RabbitListener → MESSAGE，{@code @EventListener} → EVENT。匹配规则：仅 public、非 static/final、返回 void、未标注 {@code @Async}（Future/响应式异步完成边界不同）的方法；使用 {@link LensTasks#call} 创建故事并提交完成事实，业务结果/异常原样保留。同时记录发现的任务清单（上限 2000）供路由登记使用，不引入任何消息中间件依赖。</p>
+ */
 public final class BackgroundTaskAdvisor extends StaticMethodMatcherPointcutAdvisor {
     private static final String ASYNC = "org.springframework.scheduling.annotation.Async";
 

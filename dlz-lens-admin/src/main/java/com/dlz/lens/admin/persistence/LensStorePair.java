@@ -1,10 +1,14 @@
 package com.dlz.lens.admin.persistence;
 
 import java.io.IOException;
-import java.nio.file.*;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
 import java.util.UUID;
 
-/** Fresh stores only. Never use an old single-file Lens database as one side of a pair. */
+/**
+ * 双库存储对：只管理全新的主库（元数据/故事）与明细库（事件/回执），禁止把旧单文件 Lens 数据库作为其中一侧使用；负责准备、初始化、身份校验与成对关闭。
+ */
 final class LensStorePair implements AutoCloseable {
     static final String MAIN = "lens-main-v3.db";
     static final String EVENTS = "lens-events-v3.db";

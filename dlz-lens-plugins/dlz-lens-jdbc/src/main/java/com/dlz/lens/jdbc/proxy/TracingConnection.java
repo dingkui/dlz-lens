@@ -13,18 +13,39 @@ import java.lang.reflect.Proxy;
 import java.sql.*;
 
 /**
- * Connection 代理 - 拦截 prepareStatement/createStatement/事务操作
+ * Connection 代理：拦截 Statement 创建与事务边界操作，是 JDBC 插件的事务/语句采集核心。
+ *
+ * <p>实现要点：</p>
+ * <ul>
+ *   <li>{@code prepareStatement(String, ...)} 返回 {@link TracingStatement}，在参数设置与执行阶段采集 SQL 与参数；</li>
+ *   <li>{@code createStatement()} 返回内部 {@code TracingStatementHandler} 动态代理，只拦截带 SQL 参数的 execute* 方法；</li>
+ *   <li>通过 {@code setAutoCommit(false)} 开启事务，{@code commit}/{@code rollback}/{@code setAutoCommit(true)} 结束事务，
+ *       生成 {@code ExecuteType.TX} 事件（BEGIN / COMMIT / ROLLBACK / ROLLBACK_SAVEPOINT）；</li>
+ *   <li>事务 ID 保存在 {@link TraceContext} 中，后续 SQL 事件可据此关联到同一事务；</li>
+ *   <li>包装/记录失败均只上报 {@code captureFailed("jdbc")}，返回原始对象或原始异常；</li>
+ *   <li>保持 Object 方法与 JDBC unwrap/isWrapperFor 语义，兼容连接池。</li>
+ * </ul>
  */
 public class TracingConnection implements InvocationHandler {
 
+    /** 被包装的真实连接 */
     private final Connection delegate;
+    /** 采集服务 */
     private final CaptureService collector;
 
+    /** 私有构造：通过 {@link #wrap(Connection, CaptureService)} 创建 */
     private TracingConnection(Connection delegate, CaptureService collector) {
         this.delegate = delegate;
         this.collector = collector;
     }
 
+    /**
+     * 包装一个 Connection；入参为 null 返回 null，已包装则直接返回原对象。
+     *
+     * @param connection 原始连接
+     * @param collector  采集服务
+     * @return 代理连接
+     */
     public static Connection wrap(Connection connection, CaptureService collector) {
         if (connection == null) return null;
         if (Proxy.isProxyClass(connection.getClass())
@@ -38,6 +59,9 @@ public class TracingConnection implements InvocationHandler {
         );
     }
 
+    /**
+     * 代理调用分发：分别处理 Object 方法、unwrap/isWrapperFor、语句创建、事务方法，其余委托。
+     */
     @Override
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
         String name = method.getName();
@@ -105,11 +129,17 @@ public class TracingConnection implements InvocationHandler {
         }
     }
 
+    /**
+     * 记录一次 prepareStatement 失败（创建语句本身失败时只有 SQL 文本可用）。
+     */
     private void record(ExecuteType type, String sql, long start, boolean success, Throwable error) {
         try { collector.finish(collector.newRecord(type, sql, 3), start, success, error); }
         catch (Throwable ignored) { collector.captureFailed("jdbc"); }
     }
 
+    /**
+     * 为普通 Statement 创建动态代理，只拦截带 SQL 参数的执行方法。
+     */
     private Statement wrapStatement(Statement stmt) {
         // 普通 Statement 也用反射包一层
         return (Statement) Proxy.newProxyInstance(
@@ -119,6 +149,10 @@ public class TracingConnection implements InvocationHandler {
         );
     }
 
+    /**
+     * 标记事务开始：仅在当前追踪上下文存在且尚未处于事务中时生成 txId，
+     * 调用 {@link TraceContext#startTransaction(String)} 并记录一条 BEGIN 事件。
+     */
     private void markTxStart() {
         try {
         TraceContext ctx = CaptureContexts.current();
@@ -134,6 +168,9 @@ public class TracingConnection implements InvocationHandler {
         } catch (Throwable ignored) { collector.captureFailed("jdbc"); }
     }
 
+    /**
+     * 执行 commit / rollback 并记录对应事务结束事件；保留原始异常语义。
+     */
     private Object invokeTxEnd(Method method, Object[] args, String action) throws Throwable {
         long start = System.nanoTime();
         try {
@@ -147,6 +184,9 @@ public class TracingConnection implements InvocationHandler {
         }
     }
 
+    /**
+     * 执行带保存点参数的 rollback 并记录 ROLLBACK_SAVEPOINT 事件。
+     */
     private Object invokeTxAction(Method method, Object[] args, String action) throws Throwable {
         long start = System.nanoTime();
         try {
@@ -160,6 +200,9 @@ public class TracingConnection implements InvocationHandler {
         }
     }
 
+    /**
+     * 记录事务结束事件。成功时结束上下文事务（{@link TraceContext#endTransaction()}）并确保在 finally 中清理。
+     */
     private void markTxEnd(String action, long start, boolean success, Throwable error) {
         try {
         TraceContext ctx = CaptureContexts.current();
@@ -174,6 +217,9 @@ public class TracingConnection implements InvocationHandler {
         finally { if (success && CaptureContexts.current() != null) CaptureContexts.current().endTransaction(); }
     }
 
+    /**
+     * 记录保存点回滚事件（不结束整个事务）。
+     */
     private void markTxAction(String action, long start, boolean success, Throwable error) {
         try {
         TraceContext ctx = CaptureContexts.current();
@@ -187,10 +233,13 @@ public class TracingConnection implements InvocationHandler {
     }
 
     /**
-     * 普通 Statement 代理（只拦截 execute/executeQuery/executeUpdate 带 SQL 参数的方法）
+     * 普通 Statement 代理：只拦截 execute/executeQuery/executeUpdate/executeLargeUpdate 且首个参数为 SQL 字符串的调用，
+     * 其他方法与参数原样委托。
      */
     private static class TracingStatementHandler implements InvocationHandler {
+        /** 被包装的普通 Statement */
         private final Statement delegate;
+        /** 采集服务 */
         private final CaptureService collector;
 
         TracingStatementHandler(Statement delegate, CaptureService collector) {
@@ -222,11 +271,13 @@ public class TracingConnection implements InvocationHandler {
             }
         }
 
+        /** 采集失败不影响执行；入队深度 4 用于过滤代理层栈帧 */
         private void safeRecord(String sql, long start, boolean success, Throwable error) {
             try { collector.finish(collector.newRecord(detectType(sql), sql, 4), start, success, error); }
             catch (Throwable ignored) { collector.captureFailed("jdbc"); }
         }
 
+        /** 按 SQL 前缀粗略识别语句类型，仅用于展示分类 */
         private ExecuteType detectType(String sql) {
             if (sql == null) return ExecuteType.OTHER_SQL;
             String s = sql.trim().toUpperCase();

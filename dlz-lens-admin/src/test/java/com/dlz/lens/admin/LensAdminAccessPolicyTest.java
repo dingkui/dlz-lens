@@ -5,6 +5,9 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Admin 访问策略测试：缺少密码/接收令牌或不安全本地模式时拒绝启动。
+ */
 class LensAdminAccessPolicyTest {
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withUserConfiguration(LensAdminConfiguration.class)

@@ -1,9 +1,17 @@
 package com.dlz.lens.admin.model;
 
+import com.dlz.lens.protocol.model.EventRecord;
 import lombok.Getter;
 import lombok.Setter;
-import com.dlz.lens.protocol.model.EventRecord;
-import java.util.*;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * 查询视图记录：继承协议 {@link EventRecord}，增加 Admin 派生字段（instanceId、buildId、seq、formattedSql、slowSql、nPlusOneSuspected、issues）。
+ *
+ * <p>{@code caseSql} 为控制台导出专用且标记 JsonIgnore/transient，不参与普通 REST、WebSocket、快照与 MCP 序列化。</p>
+ */
 @Getter
 @Setter
 public class SqlRecord extends EventRecord {

@@ -3,7 +3,11 @@ package com.dlz.lens.admin.workspace;
 import com.dlz.lens.protocol.transport.EventBatch;
 import java.util.*;
 
-/** Bounded, ephemeral installation reports. A stale report is never current installation proof. */
+/**
+ * 客户端安装状态存储：有界、临时的 Agent 安装/心跳报告（按应用/实例/启动标识）。
+ *
+ * <p>设计要点：过期报告不会被当作“当前安装”证据；快照返回带原因的状态说明。</p>
+ */
 public final class ClientStatusStore {
     private final Map<List<String>, Map<String, Object>> clients = new LinkedHashMap<>();
     private final java.util.function.LongSupplier clock;

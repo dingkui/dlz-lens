@@ -13,6 +13,9 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * 业务方法观测测试：验证按白名单采集嵌套方法时保留结果与异常。
+ */
 class BusinessMethodTest {
     static class Sink extends ClientCaptureRuntime {
         final List<CaptureRecord> records = new ArrayList<>();

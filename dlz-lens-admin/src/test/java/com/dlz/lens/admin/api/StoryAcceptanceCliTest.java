@@ -10,6 +10,9 @@ import java.nio.file.Files;
 import java.util.Collections;
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * 验收 CLI 测试：验证消费导出快照并输出 CI 报告与退出码、回归失败且缺失证据不判通过、拒绝误覆盖输入文件。
+ */
 class StoryAcceptanceCliTest {
     @TempDir Path directory;
     @Test void consumesExportedSnapshotAndEmitsCiReportWithExitCode() throws Exception {

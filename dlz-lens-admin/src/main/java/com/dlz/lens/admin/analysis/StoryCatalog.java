@@ -4,7 +4,16 @@ import com.dlz.lens.protocol.model.BuildIdentity;
 
 import java.util.*;
 
-/** Thread-safe exact-fingerprint catalog. Fuzzy matching is deliberately excluded. */
+/**
+ * 线程安全的 Story 目录：按精确指纹维护 Family → Type → Revision 层次。
+ *
+ * <p>设计思路：</p>
+ * <ul>
+ * <li>只做精确指纹匹配，刻意不引入模糊匹配，保证同一行为路径的身份确定且可复现；</li>
+ * <li>维护已接收批次与已观测实例集合，用于幂等与完整性判断；</li>
+ * <li>按容量/时间驱逐旧 Type 与 Revision，并支持快照导出/恢复（用于持久化与重启恢复）。</li>
+ * </ul>
+ */
 public class StoryCatalog {
     private final int maxTypes;
     private final Map<String, StoryFamily> families = new LinkedHashMap<>();

@@ -6,7 +6,7 @@ import java.util.Date;
 import java.util.List;
 
 /**
- * SQL 参数回填 - 将 ? 替换为真实参数值，生成可直接执行的 SQL
+ * SQL 参数回填工具：把 SQL 中的 {@code ?} 按顺序替换为格式化后的参数值，生成可执行 SQL 文本（用于展示；与 client 模块同名工具各自独立）。
  */
 public class SqlParameterBinder {
 

@@ -1,6 +1,8 @@
 package com.dlz.lens.admin.persistence;
 
-/** Minimal execution projection. A redelivered older revision must never overwrite a newer one. */
+/**
+ * 双库模式最小执行投影存储：按执行键与修订号应用更新，保证重投递的旧修订绝不覆盖更新的修订。
+ */
 final class LensMetadataStore {
     final LensSqliteStore db;
 

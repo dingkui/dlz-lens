@@ -6,6 +6,9 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Redis 等待测试：验证正常阻塞等待与失败/超时越界被区分。
+ */
 class RedisWaitTest {
     @Test void separatesNormalWaitFromFailureAndOverrun() {
         InMemoryStorage store = new InMemoryStorage(20, 10);

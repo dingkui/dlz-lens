@@ -3,8 +3,15 @@ package com.dlz.lens.admin.mcp;
 import com.dlz.lens.admin.workspace.BusinessCatalog;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.modelcontextprotocol.spec.McpSchema;
-import java.util.*;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * MCP 目录工具适配：把业务目录查询能力包装为 MCP 工具，供 AI 客户端通过模型上下文协议检索应用入口与目录信息；不回调自身 HTTP。
+ */
 final class CatalogTools {
     private static final ObjectMapper JSON=new ObjectMapper();
     private static final Map<String,String> DESCRIPTIONS=Map.of(

@@ -1,5 +1,7 @@
 package com.dlz.lens.starter.config;
 
+import lombok.extern.slf4j.Slf4j;
+
 import com.dlz.lens.client.capture.CaptureSuppression;
 import com.dlz.lens.client.config.LensClientProperties;
 import com.dlz.lens.protocol.model.BuildIdentity;
@@ -9,7 +11,12 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.*;
 
-/** MVC is optional. Collect already resolved mappings without creating handler instances. */
+/**
+ * 路由登记器：在应用就绪后（仅 {@code dlz.lens.catalog.register=true}）由后台守护线程把已解析的 MVC 路由与后台任务清单登记到 Admin 业务目录。
+ *
+ * <p>实现要点：MVC 可选，反射读取 handlerMapping 的映射（不创建 Controller 实例），过滤 Spring 内置处理器；后台任务来自 BackgroundTaskAdvisor.discoveredTasks；每 50 条分批 POST 到 Admin 的 {@code /entries} 端点并携带 Bearer Token；整个登记过程在 CaptureSuppression 下执行，异常只告警不影响业务。</p>
+ */
+@Slf4j
 final class MappingRegistration {
     static void start(BeanFactory factory,LensClientProperties props,BuildIdentity build) {
         if(props.getToken()==null ||
@@ -18,7 +25,7 @@ final class MappingRegistration {
             try {
                 CaptureSuppression.run(()->send(factory,props,build));
             } catch(Exception | LinkageError failure) {
-                org.slf4j.LoggerFactory.getLogger(MappingRegistration.class).warn(
+                log.warn(
                         "[dlz-lens] mapping registration failed ({})",failure.getClass().getSimpleName());
             }
         },"lens-mapping-registration");

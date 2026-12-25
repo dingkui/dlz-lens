@@ -29,6 +29,11 @@ import org.springframework.context.annotation.Configuration;
         "org.mybatis.spring.boot.autoconfigure.MybatisAutoConfiguration",
         "com.dlz.lens.starter.config.LensClientAutoConfiguration"
 })
+/**
+ * 独立 MyBatis SQL 日志自动配置：仅当不存在完整故事采集运行时（{@code CaptureService} 缺失）、显式开启 {@code dlz.lens.mybatis.standalone-log-enabled=true} 且 {@code dlz.lens.mybatis.enabled} 未关闭时生效。
+ *
+ * <p>注册 {@link LensMyBatisSqlLogInterceptor}，并通过 SmartInitializingSingleton 在所有 SqlSessionFactory 上幂等追加（已有故事拦截器或已注册时跳过），避免与故事采集重复拦截。</p>
+ */
 public class LensMyBatisAutoConfiguration {
 
     @Bean

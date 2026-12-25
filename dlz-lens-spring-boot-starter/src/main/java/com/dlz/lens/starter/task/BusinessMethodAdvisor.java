@@ -20,7 +20,17 @@ import java.util.*;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.Future;
 
-/** Exact class allowlist. Wildcards are supported only for the complete method name. */
+/**
+ * 业务方法观测 AOP 顾问（由 {@code dlz.lens.method.includes} 显式开启）：按“完整类名.方法名（或方法名 *）”精确白名单为业务方法记录 METHOD 事件。
+ *
+ * <p>设计要点：</p>
+ * <ul>
+ * <li>规则只允许精确类名（拒绝 Lens/Spring 自身包），仅方法名支持通配符 *；</li>
+ * <li>排除 final/static/合成/桥接/Object 方法、Future/CompletionStage/Reactor/响应式返回类型与 {@code @Async} 方法；</li>
+ * <li>调用时创建 {@code BUSINESS_METHOD} 记录并设置/恢复 {@code methodEventId}，业务异常仍原样抛出；采集故障只忽略；</li>
+ * <li>顺序低于任务顾问，保证定时方法先由任务顾问建立故事。</li>
+ * </ul>
+ */
 public final class BusinessMethodAdvisor extends StaticMethodMatcherPointcutAdvisor {
     private static final String ASYNC = "org.springframework.scheduling.annotation.Async";
     private final Map<String, Set<String>> methods = new HashMap<>();

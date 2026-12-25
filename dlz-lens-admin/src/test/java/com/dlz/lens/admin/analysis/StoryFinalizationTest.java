@@ -8,6 +8,9 @@ import com.dlz.lens.protocol.transport.TraceCompletion;
 
 import org.junit.jupiter.api.Test;
 
+/**
+ * 故事终结测试：验证客户端报告缺失异步证据时不会进入基线。
+ */
 class StoryFinalizationTest {
     @Test
     void clientReportedMissingAsyncEvidenceNeverEntersBaseline() {

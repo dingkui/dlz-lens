@@ -11,6 +11,9 @@ import javax.servlet.http.HttpServletResponse;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Web 请求追踪过滤器测试：验证非法入站 traceId 被拒绝并完成请求故事、跳过配置的 Console 路径、上下文路径不把控制台轮询变成业务故事、相同入站分布式 trace 仍生成不同故事实例、无 IO 请求也保留脱敏异常原因并清理线程上下文。
+ */
 class WebTraceFilterTest {
 
     @Test

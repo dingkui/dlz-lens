@@ -2,6 +2,9 @@ package com.dlz.lens.admin.feature;
 import com.dlz.lens.protocol.model.CallerInfo;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
+/**
+ * IDE 链接构建测试：验证链接使用解析后的路径、编码查询参数与实际行号。
+ */
 class IdeUrlBuilderTest {
     @Test
     void ideLinksUseResolvedPathEncodedQueryAndActualLine() {

@@ -7,6 +7,9 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+/**
+ * 控制台服务端边界测试：验证 REST API、WebSocket 与静态页面一起打包提供。
+ */
 class ConsoleServerBoundaryTest {
 
     @Test

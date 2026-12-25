@@ -19,6 +19,9 @@ import static org.assertj.core.api.Assertions.*;
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT,properties={
         "dlz.lens.password=it-only-console","dlz.lens.mcp.read-token=it-only-read",
         "server.address=127.0.0.1","dlz.lens.performance-enabled=true","dlz.lens.ingestion-token=upload-test"})
+/**
+ * 高性能接收 HTTP 集成测试：验证性能模式下 JSONL/文件接管、确认回执、持久化与重复批次幂等处理。
+ */
 @org.springframework.test.annotation.DirtiesContext(classMode=org.springframework.test.annotation.DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 class FastHttpIT {
     @TempDir static Path dir;

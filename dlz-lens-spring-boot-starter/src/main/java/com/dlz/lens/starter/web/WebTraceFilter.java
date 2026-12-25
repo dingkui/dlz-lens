@@ -12,9 +12,15 @@ import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 
 /**
- * Web 请求追踪 Filter
- * 为每个 HTTP 请求创建 RuntimeTraceContext 并绑定到 ThreadLocal，请求结束后清除
- * 支持从已有 traceId header（透传自网关/SkyWalking）复用
+ * Web 请求追踪过滤器（核心 Web 桥接）：为每个业务 HTTP 请求建立并绑定 {@link RuntimeTraceContext}，请求结束后提交完成事实。
+ *
+ * <p>实现要点：</p>
+ * <ul>
+ * <li>跳过 Console 路径、静态资源（html/css/js/ico/png）与 /actuator；</li>
+ * <li>入站 {@code X-Trace-Id} 需匹配格式才复用，否则生成新 trace；每个请求始终生成新的 storyInstanceId；</li>
+ * <li>记录请求 URL 与方法，绑定 LMCD traceId，在 request attribute 与响应头输出 traceId 与 storyId；</li>
+ * <li>捕获 IOException/ServletException/RuntimeException/Error 作为失败；finally 中若有异常且状态码 <400 则按 500 上报，调用 {@code collector.completeTrace} 并清理线程上下文。</li>
+ * </ul>
  */
 public class WebTraceFilter extends OncePerRequestFilter {
     private static final String HEADER_TRACE_ID = "X-Trace-Id";

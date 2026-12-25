@@ -5,7 +5,11 @@ import lombok.Setter;
 
 import java.io.Serializable;
 
-/** Stable entry-point family, independent of build version. */
+/**
+ * Story 家族：同一业务入口的稳定分组，独立于构建版本。
+ *
+ * <p>由应用、入口名、HTTP 方法与路由模板等确定；聚合统计 typeCount、observationCount 与首末观测时间。</p>
+ */
 @Getter
 @Setter
 public class StoryFamily implements Serializable {

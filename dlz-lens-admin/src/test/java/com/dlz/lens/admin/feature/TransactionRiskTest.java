@@ -11,7 +11,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * 事务风险检测单元测试：事务内调 HTTP / 大事务。
+ * 事务风险检测测试：验证事务内 HTTP 被标记、事务外 HTTP 不标记、按语句数或耗时识别大事务、小事务不标记，以及事务记录辅助。
  */
 class TransactionRiskTest {
 

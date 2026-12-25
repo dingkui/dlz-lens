@@ -1,14 +1,16 @@
 package com.dlz.lens.admin.analysis;
 
+import com.dlz.lens.admin.model.SqlRecord;
+import com.dlz.lens.protocol.model.CallerInfo;
+import com.dlz.lens.protocol.model.SourceAnchorSet;
 import lombok.Getter;
 import lombok.Setter;
 
-import com.dlz.lens.protocol.model.CallerInfo;
-import com.dlz.lens.admin.model.SqlRecord;
-import com.dlz.lens.protocol.model.SourceAnchorSet;
 import java.io.Serializable;
 
-/** Exact event references attached to an instance finding, never copied into canonical type identity. */
+/**
+ * 发现证据引用：指向具体事件（ID、操作、事务、开始时间、耗时、调用方与来源锚点），用于从 Finding 回溯到原始证据；不会复制进规范类型身份。
+ */
 @Getter
 public class StoryFindingEvidence implements Serializable {
     private static final long serialVersionUID = 1L;

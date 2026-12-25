@@ -11,7 +11,9 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.*;
 
-/** Split-mode journal. Input is an already validated, sanitized v2 delivery. */
+/**
+ * 双库模式明细日志存储契约：接收已经过校验、脱敏的 v2 投递，按批次/执行/字典等结构准备与写入明细行，计算内容摘要与二进制编码。
+ */
 final class LensEventStore {
     private static final ObjectMapper JSON = new ObjectMapper();
     final LensSqliteStore db;

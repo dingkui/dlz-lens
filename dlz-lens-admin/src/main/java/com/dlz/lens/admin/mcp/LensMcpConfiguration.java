@@ -1,17 +1,23 @@
 package com.dlz.lens.admin.mcp;
 
 import com.dlz.lens.admin.config.LensAdminProperties;
-import com.dlz.lens.admin.workspace.*;
 import com.dlz.lens.admin.ingestion.AdminEventProcessor;
-import io.modelcontextprotocol.server.*;
+import com.dlz.lens.admin.workspace.BusinessCatalog;
+import com.dlz.lens.admin.workspace.InvestigationSetupService;
+import com.dlz.lens.admin.workspace.SavedStoryStore;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.modelcontextprotocol.server.McpServer;
+import io.modelcontextprotocol.server.McpStatelessSyncServer;
 import io.modelcontextprotocol.server.transport.HttpServletStatelessServerTransport;
 import io.modelcontextprotocol.spec.McpSchema;
 import org.springframework.beans.factory.ListableBeanFactory;
 import org.springframework.boot.web.servlet.ServletRegistrationBean;
-import org.springframework.context.annotation.*;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 
-/** Official SDK servlet transport; no Spring AI version coupling and no child process. */
+/**
+ * MCP 自动配置：基于官方 SDK 的 Servlet 传输注册 MCP 服务，不绑定 Spring AI 版本、不启动子进程；包含业务目录与 Lens 工具提供者及生命周期关闭处理。
+ */
 @Configuration(proxyBeanMethods = false)
 public class LensMcpConfiguration {
     @Bean public BusinessCatalog businessCatalog(AdminEventProcessor collector,

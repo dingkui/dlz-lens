@@ -9,6 +9,9 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import java.nio.file.Path;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
+/**
+ * 故事工作区 API 测试：验证受保护流程需要控制台认证、保存证据在清理后仍存活且捕获操作可审查、流式导入在解析前有界。
+ */
 class StoryWorkspaceApiTest {
     @TempDir Path directory;
     @Test void protectedWorkflowsRequireConsoleAuthentication() throws Exception {

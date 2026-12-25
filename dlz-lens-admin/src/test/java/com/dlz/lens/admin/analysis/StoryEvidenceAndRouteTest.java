@@ -8,6 +8,9 @@ import org.junit.jupiter.api.Test;
 import java.util.Arrays;
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * 故事证据与路由测试：验证 N+1 指向精确重复事件并给出耗时贡献、事务风险包含观测边界与精确 HTTP 事件、Redis 重复读要求相同指纹且不改变规范身份、场景标签只是事实不进入身份、业务路由文档输出表/服务/因果步骤与构建特定来源。
+ */
 class StoryEvidenceAndRouteTest {
     @Test void nPlusOnePointsToExactRepeatedEventsWithCostContribution() {
         RequestTrace trace = trace("queries");

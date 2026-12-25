@@ -3,9 +3,9 @@ package com.dlz.lens.admin.feature;
 import java.util.Locale;
 
 /**
- * SQL 归一化（sqlDigest）工具 - 将一条 SQL 归一化为可聚合的"模式"。
- * <p>用于热点 SQL 识别：把参数值、字符串、数字、IN 列表等替换为占位符，
- * 保留 SQL 结构，使"同一模式不同参数"的 SQL 聚合到同一条统计。</p>
+ * SQL 归一化（sqlDigest）工具：将 SQL 中的字符串、数字、IN 列表等具体值替换为占位符，保留结构，使同模式不同参数的 SQL 聚合为同一模式。
+ *
+ * <p>提供三类归一化：展示/热点统计用 normalize、指纹比对用 normalizeForFingerprint、故事身份用 normalizeForStoryIdentity（可去除高基数查询变体），以及查询变体签名。附带 SELECT 判断与顶层子句移除等辅助。</p>
  */
 public final class SqlDigest {
 

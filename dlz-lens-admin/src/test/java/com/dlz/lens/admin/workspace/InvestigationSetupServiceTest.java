@@ -11,6 +11,9 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import java.util.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * 调查准备服务测试：验证 Admin 检查说明接收端角色但不声称拥有业务插件或 MCP 连接、有业务数据源但无 SQL 仍为等待且不返回路径、仅报告已观测调用方与来源位置并保留存储失败信号。
+ */
 class InvestigationSetupServiceTest {
     @Test void adminChecksExplainReceiverRoleWithoutClaimingBusinessPluginsOrMcpConnection() {
         AdminEventProcessor collector = new AdminEventProcessor(new AdminProcessingConfig());

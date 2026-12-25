@@ -1,11 +1,10 @@
 package com.dlz.lens.admin.analysis;
 
-import lombok.Getter;
-import lombok.Setter;
-
+import com.dlz.lens.admin.model.StoryCompleteness;
 import com.dlz.lens.protocol.model.BuildIdentity;
 import com.dlz.lens.protocol.model.SourceAnchorSet;
-import com.dlz.lens.admin.model.StoryCompleteness;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.io.Serializable;
 import java.util.ArrayList;
@@ -13,7 +12,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Immutable-by-convention result of compiling one runtime story instance. */
+/**
+ * 单次请求故事的编译结果（约定不可变）：包含编译出的规范步骤、发现、指标、查询变体统计/签名、场景标签等，是 Catalog 归并的最小输入单位。
+ */
 @Getter
 public class StoryObservation implements Serializable {
     private static final long serialVersionUID = 1L;

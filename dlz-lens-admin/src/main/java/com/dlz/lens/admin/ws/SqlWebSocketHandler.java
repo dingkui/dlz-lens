@@ -1,8 +1,7 @@
 package com.dlz.lens.admin.ws;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
@@ -13,15 +12,20 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * WebSocket Handler - 向前端实时推送 SQL 事件
+ * SQL 事件 WebSocket 处理器：向前端实时推送 SQL/IO 事件与状态。
+ *
+ * <p>维护在线连接、处理客户端文本消息（如订阅/过滤）、关闭时清理；broadcast 向所有在线会话广播消息；通过登录会话鉴权。</p>
  */
+@Slf4j
 public class SqlWebSocketHandler extends TextWebSocketHandler {
 
-    private static final Logger log = LoggerFactory.getLogger(SqlWebSocketHandler.class);
     private final List<WebSocketSession> sessions = new CopyOnWriteArrayList<>();
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Override
+/**
+ * WebSocket 连接建立：登记会话并记录在线连接数。
+ */
     public void afterConnectionEstablished(WebSocketSession session) {
         sessions.add(session);
         log.debug("[dlz-lens] WS connected: {}", session.getId());

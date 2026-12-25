@@ -8,6 +8,9 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.*;
 import static org.assertj.core.api.Assertions.*;
 
+/**
+ * 行式分段投递测试：验证达到 1000 条记录时封口并正确恢复配额。
+ */
 class LineDeliveryTest {
     @TempDir Path dir;
 

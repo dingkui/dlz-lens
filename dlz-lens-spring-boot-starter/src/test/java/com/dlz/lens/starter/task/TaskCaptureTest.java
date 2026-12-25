@@ -25,6 +25,9 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * 后台任务采集测试：验证每次尝试隔离故事并恢复父上下文、定时任务即使无 Web 服务也可按需开启、仅被注解的同步处理器创建故事。
+ */
 class TaskCaptureTest {
     static class Sink extends ClientCaptureRuntime {
         final List<TraceCompletion> results = new ArrayList<>();

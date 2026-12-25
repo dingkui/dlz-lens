@@ -14,6 +14,9 @@ import org.junit.jupiter.api.Test;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.*;
 
+/**
+ * 客户端运行时生命周期测试：验证插件上下文作用域恢复原上下文且分支只释放一次、投递阻塞不阻塞准入且队列溢出计入完成事实、完成事实等待异步分支以及关闭时未完成分支的标记、publish 失败不杀死后台线程并体现在请求完整性中。
+ */
 class ClientRuntimeLifecycleTest {
     @Test
     void pluginContextScopeRestoresExistingContextAndReleasesBranchOnce() {

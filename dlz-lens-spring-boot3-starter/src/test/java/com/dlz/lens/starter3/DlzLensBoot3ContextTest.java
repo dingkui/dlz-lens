@@ -14,6 +14,9 @@ import org.springframework.util.ClassUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Boot 3 Starter 上下文测试：验证 Jakarta 远程客户端无需 Console/数据库运行时即可启动、本地采集无需控制台凭据或 MyBatis、远程模式缺少端点或令牌时拒绝。
+ */
 class DlzLensBoot3ContextTest {
     private final WebApplicationContextRunner runner = new WebApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(

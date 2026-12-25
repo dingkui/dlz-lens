@@ -1,15 +1,18 @@
 package com.dlz.lens.admin.analysis;
 
+import com.dlz.lens.protocol.model.SourceAnchorSet;
 import lombok.Getter;
 import lombok.Setter;
-
-import com.dlz.lens.protocol.model.SourceAnchorSet;
 
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 
-/** One reproducible diagnostic fact attached to a canonical story step. */
+/**
+ * Story 诊断发现：附着在规范步骤上的可复现诊断事实。
+ *
+ * <p>包含类型（FindingKind）、严重级别、token、发生次数与耗时、来源锚点、精确事件证据、事务范围与事务 ID、耗时贡献比例及说明文字；证据过长时置 evidenceTruncated。发现本身可聚合进 Type 指标，但不复制具体事件引用进类型身份。</p>
+ */
 @Getter
 public class StoryFinding implements Serializable {
     private static final long serialVersionUID = 1L;

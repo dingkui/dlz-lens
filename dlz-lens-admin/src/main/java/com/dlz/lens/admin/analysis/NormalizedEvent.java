@@ -3,9 +3,9 @@ package com.dlz.lens.admin.analysis;
 import lombok.Getter;
 
 /**
- * One normalized runtime event with separate presentation and Story identity material.
- * The exact token remains available for diagnostics while the identity token may deliberately
- * remove high-cardinality query variants.
+ * 规范化事件模型：同时保存展示用 token 与 Story 身份 token。
+ *
+ * <p>精确 token 保留用于诊断，身份 token 可刻意移除高基数查询变体，从而让行为指纹稳定；两者分离避免展示需要与路径身份耦合。</p>
  */
 @Getter
 public final class NormalizedEvent {

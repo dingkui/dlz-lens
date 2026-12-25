@@ -1,4 +1,6 @@
 package com.dlz.lens.starter.config;
+
+import lombok.extern.slf4j.Slf4j;
 import com.dlz.lens.client.config.LensClientProperties;
 
 import com.dlz.lens.client.capture.ClientCaptureRuntime;
@@ -16,8 +18,6 @@ import com.dlz.lens.starter.web.WebTraceFilter;
 import com.dlz.lens.starter.web.StoryEntryInterceptor;
 import com.dlz.lens.client.transport.RemoteHttpEventTransport;
 import org.apache.ibatis.session.SqlSessionFactory;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
@@ -40,16 +40,18 @@ import javax.annotation.PreDestroy;
 import java.util.HashSet;
 
 /**
- * DLZ Lens 业务侧采集客户端自动配置。
- * 串联采集模块：创建 collector → 包装 DataSource → 注册 Web/MyBatis 接入。
- * REST、WebSocket 与静态页面只存在于独立 Admin。
+ * DLZ Lens 业务侧采集客户端自动配置（Boot 2 / javax）：把采集模块组装进业务应用。
+ *
+ * <p>启动流程：绑定 {@code dlz.lens.*} 配置 → 构建 {@link CaptureConfig}（含数据策略、业务包含包默认取自动配置包、追加排除包）→ 创建 {@link ClientCaptureRuntime} → 校验 server-url 与 token → 创建 {@link RemoteHttpEventTransport} 并启动。采集初始化失败或配置非法时只标记 client 降级并记录不含敏感值的告警，业务启动继续。</p>
+ *
+ * <p>同时注册：JDBC DataSource 后置处理器、Servlet 的 WebTraceFilter 与 StoryEntryInterceptor、MyBatis 拦截器（若存在）、可选 BusinessMethodAdvisor/BackgroundTaskAdvisor、LensTools，以及 ApplicationReadyEvent 时的路由登记。</p>
  */
+@Slf4j
 @Configuration
 @ConditionalOnProperty(name = "dlz.lens.enabled", havingValue = "true")
 @org.springframework.context.annotation.Import(CaptureRegistryAutoConfiguration.class)
 public class LensClientAutoConfiguration {
 
-    private static final Logger log = LoggerFactory.getLogger(LensClientAutoConfiguration.class);
 
     // Bind inside the guarded lifecycle, not Spring's fatal configuration-properties bean creation.
     private LensClientProperties properties = new LensClientProperties();

@@ -5,8 +5,14 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import java.util.*;
 
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 业务目录 REST 控制器：提供业务入口/版本的分页搜索、说明编辑与解锁、应用入口登记（POST entries）等接口；访问受 Console 登录会话与同源策略保护。
+ */
 @RestController
 @RequestMapping("${dlz.lens.path:/lens}/api")
 public final class BusinessCatalogController {

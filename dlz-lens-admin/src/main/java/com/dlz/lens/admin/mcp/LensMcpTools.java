@@ -1,14 +1,18 @@
 package com.dlz.lens.admin.mcp;
 
-import com.dlz.lens.admin.workspace.*;
 import com.dlz.lens.admin.ingestion.AdminEventProcessor;
+import com.dlz.lens.admin.workspace.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.modelcontextprotocol.spec.McpSchema;
-import java.nio.charset.StandardCharsets;
+
 import java.util.*;
 import java.util.stream.Collectors;
 
-/** Bounded read-only tool contract. Validation is enforced even if a caller bypasses JSON Schema. */
+/**
+ * 只读 MCP 工具契约：向 AI 客户端提供证据查询、故事/请求排查、耗时与发现摘要等受限工具。
+ *
+ * <p>实现要点：即使调用方绕过 JSON Schema，也会在服务端强制校验入参；所有输出做有界截断与保守脱敏，不返回原始执行 SQL 或绝对文件路径。</p>
+ */
 public final class LensMcpTools {
     private final ObjectMapper mapper = new ObjectMapper();
     private final EvidenceQueryService queries;

@@ -1,22 +1,23 @@
 package com.dlz.lens.admin.persistence;
 
-import lombok.Getter;
-
 import com.dlz.lens.admin.config.LensAdminProperties;
 import com.dlz.lens.admin.ingestion.AdminEventProcessor;
 import com.dlz.lens.admin.ingestion.AdminIngestionConfiguration;
-
+import lombok.Getter;
 import org.springframework.boot.autoconfigure.AutoConfigureAfter;
-import org.springframework.boot.autoconfigure.condition.*;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import java.nio.file.*;
-
 import javax.sql.DataSource;
 
-/** Attaches Admin query and story persistence to its normal DataSource. */
+/**
+ * Admin 持久化配置：把关联网与故事持久化挂到 Admin 自己的 DataSource 上，装配 EvidenceDatabase、EvidencePersistence 与 CatalogRepository 等 Bean。
+ */
 @Configuration
 @AutoConfigureAfter(AdminIngestionConfiguration.class)
 @ConditionalOnBean(AdminEventProcessor.class)

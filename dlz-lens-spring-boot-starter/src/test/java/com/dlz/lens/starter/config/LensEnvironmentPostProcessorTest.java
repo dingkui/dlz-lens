@@ -6,6 +6,9 @@ import org.springframework.mock.env.MockEnvironment;
 import org.springframework.boot.context.properties.bind.Binder;
 import static org.assertj.core.api.Assertions.*;
 
+/**
+ * 环境后处理器测试：验证通过 spring.factories 被发现、显式配置身份与自定义 Admin 路径被保留、畸形 URL 禁用采集且不回显秘密、显式禁用时不解析非法 URL。
+ */
 class LensEnvironmentPostProcessorTest {
     @org.springframework.context.annotation.Configuration(proxyBeanMethods = false)
     @org.springframework.boot.context.properties.EnableConfigurationProperties

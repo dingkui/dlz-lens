@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * SqlDigest 归一化单元测试
+ * SQL 归一化测试：验证同模式不同参数聚合、结构不同保持不同、IN 列表归一化、注释与空白去除、null/空处理、动态过滤/排序/分页共享故事身份、JOIN/GROUP BY 保留为身份材料、写操作保留谓词结构、行锁保留为身份材料。
  */
 class SqlDigestTest {
 

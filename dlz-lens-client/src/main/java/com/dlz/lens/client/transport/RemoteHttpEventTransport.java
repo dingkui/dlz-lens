@@ -7,9 +7,7 @@ import com.dlz.lens.protocol.model.EventRecord;
 import com.dlz.lens.protocol.transport.EventBatch;
 import com.dlz.lens.protocol.transport.TraceCompletion;
 import com.fasterxml.jackson.databind.ObjectMapper;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -28,9 +26,27 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.zip.GZIPOutputStream;
 
-/** HTTPS/HTTP agent transport: async batches, gzip, at-least-once retry and optional disk spool. */
+/**
+ * HTTP/HTTPS 远程传输实现：异步批量发送、gzip 压缩、至少一次重试与可选磁盘 spool。
+ *
+ * <p>工作机制：</p>
+ * <ul>
+ *   <li>业务线程只调用 {@link #publish} / {@link #complete} 入有界队列（{@code LinkedBlockingQueue}），
+ *       队列满或关闭后按故事实例累计丢弃数；</li>
+ *   <li>后台守护线程 {@code dlz-lens-event-transport} 负责组批、压缩和发送；默认每 30 秒发送一次空批次心跳
+ *       上报安装状态（心跳不阻塞队列积压）；</li>
+ *   <li>批次信封携带 buildIdentity、appName、instanceId、bootId、递增 batchSequence、statusObservedAt 与集成状态；</li>
+ *   <li>确认校验：HTTP 200 且响应的 bootId/batchSequence 匹配、无拒绝、计数完整、非空批次 durable=true 才视为成功；</li>
+ *   <li>失败重试：最多重试 2 次（指数退避 250ms 起 + 随机抖动，尊重服务端 retryAfterMs）；仍失败则写 spool（若开启），
+ *       否则计入丢弃；spool 中最早批次优先重发，确认后才删除；</li>
+ *   <li>性能模式开启时改用 {@link LineDelivery}（文件/NDJSON 路径），普通模式使用 {@link FileEventSpool}；</li>
+ *   <li>发送期间通过 CaptureSuppression 抑制采集，避免上报 HTTP 自身进入用户故事。</li>
+ * </ul>
+ *
+ * <p>配置来自 {@link LensClientProperties}（serverUrl、token、批量大小、刷新间隔、超时、spool 开关与上限等）。</p>
+ */
+@Slf4j
 public final class RemoteHttpEventTransport implements EventTransport {
-    private static final Logger log = LoggerFactory.getLogger(RemoteHttpEventTransport.class);
     private final LensClientProperties properties;
     private final LinkedBlockingQueue<Item> queue;
     private final Object admission = new Object();

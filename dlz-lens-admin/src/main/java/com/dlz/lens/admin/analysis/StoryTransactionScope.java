@@ -7,7 +7,11 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Observed transaction boundary, explicitly distinguishes missing BEGIN/COMMIT evidence. */
+/**
+ * 观测到的事务边界：记录事务 ID、开始/结束时间、是否观测到 BEGIN/COMMIT、涉及事件 ID 列表及是否截断。
+ *
+ * <p>显式区分“缺失 BEGIN/COMMIT 证据”与真实未提交，避免对不完整证据做错误判断。</p>
+ */
 @Getter
 @Setter
 public class StoryTransactionScope implements Serializable {

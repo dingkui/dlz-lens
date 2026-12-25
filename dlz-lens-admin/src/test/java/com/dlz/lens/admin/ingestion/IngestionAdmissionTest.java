@@ -9,6 +9,9 @@ import java.util.concurrent.*;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * 接收准入测试：验证在读取请求体之前拒绝超限请求，并在失败时释放许可。
+ */
 class IngestionAdmissionTest {
     @Test
     void rejectsBeforeReadingAndReleasesPermitsOnFailure() throws Exception {

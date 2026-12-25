@@ -1,32 +1,30 @@
 package com.dlz.lens.admin.web;
-import com.dlz.lens.admin.persistence.AdminPersistenceConfiguration;
-import com.dlz.lens.admin.persistence.EvidencePersistence;
-import com.dlz.lens.admin.ingestion.EventIngestionService;
-import com.dlz.lens.admin.ingestion.EventIngestionController;
-
 
 import com.dlz.lens.admin.api.ConsoleController;
-import com.dlz.lens.admin.api.StoryWorkspaceController;
 import com.dlz.lens.admin.api.InvestigationController;
-import com.dlz.lens.admin.workspace.SavedStoryStore;
+import com.dlz.lens.admin.api.StoryWorkspaceController;
 import com.dlz.lens.admin.config.LensAdminIngestionEnabledCondition;
 import com.dlz.lens.admin.config.LensAdminProperties;
 import com.dlz.lens.admin.config.LensAdminServerEnabledCondition;
+import com.dlz.lens.admin.ingestion.AdminEventProcessor;
+import com.dlz.lens.admin.ingestion.EventIngestionController;
+import com.dlz.lens.admin.ingestion.EventIngestionService;
+import com.dlz.lens.admin.persistence.AdminPersistenceConfiguration;
+import com.dlz.lens.admin.persistence.EvidencePersistence;
 import com.dlz.lens.admin.security.ConsoleAccessControl;
-import com.dlz.lens.admin.security.DefaultCredential;
 import com.dlz.lens.admin.security.ConsoleSecurityFilter;
 import com.dlz.lens.admin.security.ConsoleWebSocketHandshakeInterceptor;
+import com.dlz.lens.admin.security.DefaultCredential;
+import com.dlz.lens.admin.workspace.SavedStoryStore;
 import com.dlz.lens.admin.ws.SqlWebSocketHandler;
 import com.dlz.lens.admin.ws.WsSqlEventListener;
-import com.dlz.lens.admin.ingestion.AdminEventProcessor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.ObjectProvider;
+import jakarta.annotation.PostConstruct;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ListableBeanFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfigureAfter;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -40,21 +38,20 @@ import org.springframework.web.socket.config.annotation.EnableWebSocket;
 import org.springframework.web.socket.config.annotation.WebSocketConfigurer;
 import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry;
 
-import jakarta.annotation.PostConstruct;
-
 /**
- * Lens Console 服务端自动配置。
- * 只负责浏览器访问面：认证、REST API、WebSocket 与静态页面。
+ * Lens Console 服务端 Web 配置：只负责浏览器访问面（认证过滤器、静态资源、页面路由、WebSocket 端点），不加载业务采集插件。
+ *
+ * <p>实现 WebMvcConfigurer 注册资源与视图控制器；注册安全过滤器并校验访问策略（如认证与同源配置）；统一路径规范化。</p>
  */
 @Configuration
 @AutoConfigureAfter(AdminPersistenceConfiguration.class)
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
+@Slf4j
 @ConditionalOnBean(AdminEventProcessor.class)
 @org.springframework.context.annotation.Conditional(LensAdminServerEnabledCondition.class)
 @EnableConfigurationProperties(LensAdminProperties.class)
 public class AdminWebConfiguration implements WebMvcConfigurer {
 
-    private static final Logger log = LoggerFactory.getLogger(AdminWebConfiguration.class);
 
     private final LensAdminProperties properties;
 

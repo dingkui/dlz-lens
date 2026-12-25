@@ -3,11 +3,15 @@ package com.dlz.lens.admin.analysis;
 import lombok.Getter;
 import lombok.Setter;
 
-import java.util.Arrays;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
-/** Rules are explicit so a report can be reproduced in CI. Thresholds are increases, never absolute differences. */
+/**
+ * Story 验收规则请求：显式列出前后构建、范围过滤（family/场景/标签/环境）、最小样本数、平均/P95 耗时增幅上限、错误率/SQL/HTTP 数量增幅上限及禁止新增的 Finding 类型。
+ *
+ * <p>阈值语义是“增量”而非绝对差；{@link #validate()} 在评估前强制校验合法性，保证报告可复现。</p>
+ */
 @Getter
 @Setter
 public class StoryAcceptanceRequest {

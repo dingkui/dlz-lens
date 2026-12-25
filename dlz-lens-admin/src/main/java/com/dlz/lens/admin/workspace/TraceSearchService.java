@@ -1,13 +1,16 @@
 package com.dlz.lens.admin.workspace;
 
-import com.dlz.lens.admin.model.SqlRecord;
+import com.dlz.lens.admin.analysis.StoryCompiler;
 import com.dlz.lens.admin.model.RequestTrace;
 import com.dlz.lens.admin.storage.InMemoryStorage;
-import com.dlz.lens.admin.analysis.StoryCompiler;
 import com.dlz.lens.protocol.model.BuildIdentity;
+
 import java.util.*;
 import java.util.stream.Collectors;
 
+/**
+ * 请求检索服务：对留存请求做多条件过滤、匹配与摘要输出；先校验查询边界与时长范围，过滤完成后再分页，避免先分页导致漏检或越界。
+ */
 public class TraceSearchService {
     private final InMemoryStorage storage;
     private StoryCompiler compiler;

@@ -1,26 +1,33 @@
 package com.dlz.lens.admin.workspace;
-import com.dlz.lens.admin.persistence.EvidenceDatabase;
-
 
 import com.dlz.lens.admin.config.AdminProcessingConfig;
-import com.dlz.lens.protocol.model.BuildIdentity;
-import com.dlz.lens.admin.model.SqlRecord;
-import com.dlz.lens.admin.security.DefaultLensSanitizer;
 import com.dlz.lens.admin.model.RequestTrace;
+import com.dlz.lens.admin.model.SqlRecord;
+import com.dlz.lens.admin.persistence.EvidenceDatabase;
+import com.dlz.lens.admin.security.DefaultLensSanitizer;
+import com.dlz.lens.protocol.model.BuildIdentity;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.node.TextNode;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.*;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-/** Atomic, bounded JSON storage. Save/import/export always apply the conservative export policy. */
+/**
+ * 已保存故事存储：原子写入、有界的 JSON 文件存储。
+ *
+ * <p>关键规则：保存、导入、导出始终应用保守导出策略；校验保存 ID 防路径穿越；导出支持 JSON 与 HTML；对外摘要/列表有界；异常处理保证不暴露原始敏感内容。</p>
+ */
 public class SavedStoryStore {
     public static final int MAX_SAVED = 100;
     public static final int MAX_BYTES = 2 * 1024 * 1024;

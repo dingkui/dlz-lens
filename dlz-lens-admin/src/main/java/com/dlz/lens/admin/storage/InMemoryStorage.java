@@ -2,23 +2,23 @@ package com.dlz.lens.admin.storage;
 
 import com.dlz.lens.admin.config.AdminProcessingConfig;
 import com.dlz.lens.admin.feature.SqlDigest;
+import com.dlz.lens.admin.model.RequestTrace;
+import com.dlz.lens.admin.model.SqlDigestStat;
+import com.dlz.lens.admin.model.SqlRecord;
 import com.dlz.lens.protocol.model.CallerInfo;
 import com.dlz.lens.protocol.model.ExecuteType;
 import com.dlz.lens.protocol.transport.EventBatch;
-import java.util.function.Predicate;
-import com.dlz.lens.admin.model.SqlDigestStat;
-import com.dlz.lens.admin.model.SqlRecord;
-import com.dlz.lens.admin.model.RequestTrace;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
- * 内存环形缓冲区存储 - 默认实现
- * 使用 ArrayDeque + ReentrantLock 实现线程安全的环形缓冲
- * 超出容量自动丢弃最旧的记录，按 traceId 聚合到 RequestTrace
+ * 内存环形缓冲区存储（默认实现）：使用 ArrayDeque + ReentrantLock 实现线程安全的有界缓冲，超出容量自动丢弃最旧记录。
+ *
+ * <p>功能：按 traceId 聚合为 {@link RequestTrace}；维护按 ID/轨迹/慢记录索引；聚合 SQL Digest 统计；检测 N+1 查询与事务风险；对延迟分类；支持数据恢复（快照导入）与完成态去重。有界策略保证内存可控。</p>
  */
 public class InMemoryStorage {
 

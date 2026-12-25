@@ -7,7 +7,9 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Persistence boundary; keeps Story Engine independent of a concrete database. */
+/**
+ * Story 目录持久化快照（序列化边界）：保存 schema 版本、families、types、revisions、已观测实例和已接收批次列表，使 StoryEngine 与具体数据库解耦。
+ */
 @Getter
 @Setter
 public class StoryCatalogSnapshot implements Serializable {

@@ -6,6 +6,9 @@ import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * 客户端自动配置测试：验证采集客户端无需控制台服务即可启动、远程客户端不依赖本地服务工件、配置项正确应用。
+ */
 class LensClientAutoConfigurationTest {
 
     private final WebApplicationContextRunner runner = new WebApplicationContextRunner()

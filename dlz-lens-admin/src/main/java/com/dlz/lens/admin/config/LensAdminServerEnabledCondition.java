@@ -4,7 +4,9 @@ import org.springframework.context.annotation.Condition;
 import org.springframework.context.annotation.ConditionContext;
 import org.springframework.core.type.AnnotatedTypeMetadata;
 
-/** Controls the independent Admin web endpoint. */
+/**
+ * Spring 条件注解实现：根据 {@link LensAdminProperties} 判断是否启用独立 Admin Web 端点（页面/REST/WebSocket）。
+ */
 public class LensAdminServerEnabledCondition implements Condition {
 
     @Override

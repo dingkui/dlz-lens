@@ -6,6 +6,9 @@ import org.junit.jupiter.api.Test;
 import java.util.Collections;
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Story 验收服务测试：验证匹配场景且证据充足时通过、平均达标但 P95 尾部回退被检出、样本不足/不完整/环境或归一化版本不同拒绝、按场景与输入过滤、未观测不等于移除或通过、额外查询与新诊断类型检出、直方图有界与分位上界报告、规则校验防空通过、旧目录缺少队列样本需新证据、损坏分布不能成为通过证据、缺少归一化版本返回 INCONCLUSIVE 而非异常。
+ */
 class StoryAcceptanceServiceTest {
     @Test void acceptsImprovedMatchedScenarioWithEnoughEvidence() {
         StoryCatalog catalog = new StoryCatalog();

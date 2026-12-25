@@ -13,6 +13,9 @@ import org.springframework.context.annotation.Configuration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * 独立 MyBatis 日志自动配置测试：验证仅在显式开启时注册、可通过属性关闭、存在故事采集器时自动退让。
+ */
 class LensMyBatisAutoConfigurationTest {
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(LensMyBatisAutoConfiguration.class))

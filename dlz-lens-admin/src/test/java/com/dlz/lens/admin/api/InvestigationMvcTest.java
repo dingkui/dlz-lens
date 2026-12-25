@@ -19,6 +19,9 @@ import java.util.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+/**
+ * 调查 MVC 测试：验证案例 SQL 导出需认证、按类型区分且与可分享证据隔离；setup/compare/report 受会话与跨源 POST 保护；工作区保存与重开共用同一存储且坏引用处理安全。
+ */
 class InvestigationMvcTest {
     @Test void caseExportIsAuthenticatedTypedAndSeparateFromShareableEvidence() throws Exception {
         AdminEventProcessor collector = new AdminEventProcessor(new AdminProcessingConfig());

@@ -6,6 +6,9 @@ import org.junit.jupiter.api.Test;
 import java.util.*;
 import static org.assertj.core.api.Assertions.*;
 
+/**
+ * 业务目录测试：验证跨构建入口只计一次且包含未观测路由、人工声明保护与已知来源复用并拒绝陈旧编辑、发现顺序不影响条目且清理证据保留业务名称、不同触发类型不合并、以及三构建五百路由的目录搜索。
+ */
 class BusinessCatalogTest {
     private static final String APP = "worker";
     private final List<RequestTrace> samples = new ArrayList<>();

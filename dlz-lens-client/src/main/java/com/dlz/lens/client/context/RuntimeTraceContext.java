@@ -1,9 +1,8 @@
 package com.dlz.lens.client.context;
 
+import com.dlz.lens.protocol.model.TriggerType;
 import lombok.Getter;
 import lombok.Setter;
-
-import com.dlz.lens.protocol.model.TriggerType;
 
 import java.util.UUID;
 import java.util.concurrent.Callable;
@@ -11,8 +10,22 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Runtime trace context. A distributed trace may contain many local story instances; each inbound
- * request owns exactly one storyInstanceId.
+ * 运行时追踪上下文：基于 ThreadLocal 的 {@code TraceContext} 实现，是 Client 链路信息的唯一线程内来源。
+ *
+ * <p>标识模型：</p>
+ * <ul>
+ *   <li>{@code traceId}：分布式关联标识（HTTP 透传，兼容 v1 字段名）；</li>
+ *   <li>{@code storyInstanceId}：本地一次入站请求的唯一故事实例 ID，绝不从不可信入站头读取；</li>
+ *   <li>{@code segmentId}：当前应用/进程片段；{@code laneId}：执行 lane，默认 "main"，异步分支为 "async-N"；</li>
+ *   <li>{@code inheritedParentEventId} / {@code lastEventId}：因果链状态；{@code methodEventId}：最近方法事件。</li>
+ * </ul>
+ *
+ * <p>异步传播：提交任务时调用 {@link #capture()} 生成不可变 {@link TraceSnapshot}（分配新的 childLaneId、
+ * 增加 activeAsync 计数、记录当前因果父事件）；目标线程通过 {@code activate} / {@code wrap} 重放快照，
+ * 结束时恢复原上下文并调用 {@code snapshot.complete()} 递减计数（AtomicBoolean 保证只释放一次）。
+ * 未执行的快照也需 complete，避免故事一直等待异步分支。</p>
+ *
+ * <p>用法：由 Server/Servlet 桥接在请求入口 bind 并在 finally 中 unbind；插件通过 {@code CaptureContexts} 读取。</p>
  */
 public class RuntimeTraceContext implements com.dlz.lens.protocol.plugin.TraceContext {
 

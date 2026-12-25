@@ -1,14 +1,24 @@
 package com.dlz.lens.admin.analysis;
 
-import com.dlz.lens.protocol.model.*;
-import com.dlz.lens.admin.model.*;
 import com.dlz.lens.admin.model.RequestTrace;
+import com.dlz.lens.admin.model.SqlRecord;
+import com.dlz.lens.protocol.model.*;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.*;
 
-/** Deterministically compiles one complete runtime instance into a causal Story Type. */
+/**
+ * Story 编译器：把一个完整的运行时请求实例按确定性规则编译为因果 Story Type。
+ *
+ * <p>核心思路：</p>
+ * <ul>
+ * <li>按 lane 组织事件，使用归一化器生成事件 token，并折叠重复块（重复次数只进入指标，不进入路径身份）；</li>
+ * <li>主 lane 与异步 lane 以固定规则拼接，生成规范步骤（StoryStep）与因果父关系；</li>
+ * <li>在编译过程中确定性地产出 Finding（如 N+1、重复查询、慢调用、事务风险、Redis 重复读）及其证据引用；</li>
+ * <li>输出 StoryObservation，后续由 Catalog 归并到 Type/Revision。</li>
+ * </ul>
+ */
 public class StoryCompiler {
     private final EventNormalizer normalizer;
     private final int nPlusOneThreshold;
@@ -21,6 +31,9 @@ public class StoryCompiler {
         this.nPlusOneThreshold = Math.max(2, nPlusOneThreshold);
     }
 
+/**
+ * 把一个完整的请求实例编译为确定性的 StoryObservation：按 lane 生成 token 序列、折叠重复块、产出规范步骤、来源锚点与 Finding；动态值与异步调度不影响行为身份。
+ */
     public StoryObservation compile(RequestTrace trace, BuildIdentity build) {
         StoryObservation result = new StoryObservation();
         result.setStoryInstanceId(trace.getStoryInstanceId() == null ? trace.getTraceId() : trace.getStoryInstanceId());

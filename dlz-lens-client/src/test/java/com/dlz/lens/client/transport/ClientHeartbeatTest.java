@@ -15,6 +15,9 @@ import java.util.concurrent.TimeUnit;
 import java.util.zip.GZIPInputStream;
 import static org.assertj.core.api.Assertions.*;
 
+/**
+ * 客户端心跳与容量测试：验证无业务事件时也能上报安装状态心跳，以及 spool 容量为 0 或满时不会变成无限制。
+ */
 class ClientHeartbeatTest {
     @TempDir Path directory;
     @Test void reportsInstalledStateWithoutBusinessEvents() throws Exception {

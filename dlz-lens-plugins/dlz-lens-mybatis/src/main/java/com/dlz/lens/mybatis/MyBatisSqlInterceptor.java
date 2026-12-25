@@ -3,6 +3,7 @@ package com.dlz.lens.mybatis;
 import com.dlz.lens.protocol.plugin.SemanticContext;
 import com.dlz.lens.protocol.model.MapperLocation;
 
+import lombok.extern.slf4j.Slf4j;
 import org.apache.ibatis.executor.Executor;
 import org.apache.ibatis.mapping.BoundSql;
 import org.apache.ibatis.mapping.MappedStatement;
@@ -14,8 +15,6 @@ import org.apache.ibatis.session.Configuration;
 import org.apache.ibatis.session.ResultHandler;
 import org.apache.ibatis.session.RowBounds;
 import org.apache.ibatis.type.TypeHandlerRegistry;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.text.DateFormat;
 import java.util.*;
@@ -27,12 +26,22 @@ import java.util.regex.Pattern;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * MyBatis 拦截器
- * 作用：
- * 1. 在 JDBC 层记录 SQL 之前，将 Mapper 位置信息通过 ThreadLocal 传递
- * 2. 解析 MappedStatement 得到 Mapper 接口和 XML 位置
- * 3. 不重复记录 SQL（由 JDBC 层记录），只补充上下文信息
+ * MyBatis 拦截器：只补充 Mapper 来源语义，不重复记录 SQL。
+ *
+ * <p>设计思路：</p>
+ * <ul>
+ *   <li>职责单一：SQL 事实由 JDBC 插件在真正执行时记录一次；本拦截器只在 MyBatis Executor 调用外层
+ *       解析 {@link MappedStatement} 得到 {@link MapperLocation}，并通过 {@link SemanticContext} 传递给 JDBC 层，
+ *       避免同一 SQL 产生重复事件；</li>
+ *   <li>作用域隔离：拦截时 push 一个语义作用域，finally 中 close 恢复，保证嵌套调用与异常路径都不会污染其他 SQL；</li>
+ *   <li>启动/懒加载缓存：按 {@code statementId|resource} 缓存解析结果（上限 10000 条），静态定义证据只需解析一次；</li>
+ *   <li>来源解析：从 statementId 拆分 Mapper 接口与方法名，解析 JVM 方法描述符、源码文件行号（借助
+ *       {@code CaptureContexts.resolveSource} 与 {@code findJavaMethodLine}）；XML 资源定位到 statement 的 id 所在行；
+ *       Provider 方式通过反射读取 providerType/providerMethod；</li>
+ *   <li>失败降级：解析失败或采集上下文中任何异常只用 debug 日志记录，并触发 degraded 回调，不影响业务 SQL 执行。</li>
+ * </ul>
  */
+@Slf4j
 @Intercepts({
         @Signature(type = Executor.class, method = "query", args = {MappedStatement.class, Object.class, RowBounds.class, ResultHandler.class}),
         @Signature(type = Executor.class, method = "query", args = {MappedStatement.class, Object.class, RowBounds.class, ResultHandler.class, org.apache.ibatis.cache.CacheKey.class, BoundSql.class}),
@@ -40,14 +49,31 @@ import java.util.concurrent.ConcurrentHashMap;
 })
 public class MyBatisSqlInterceptor implements Interceptor {
 
-    private static final Logger log = LoggerFactory.getLogger(MyBatisSqlInterceptor.class);
-    /** Startup/lazy statement index: static definition evidence is resolved once per statement. */
+    /**
+     * 启动/懒加载语句索引：按 statementId + resource 缓存解析出的 Mapper 位置，
+     * 静态定义证据每个语句只解析一次；ConcurrentHashMap 保证并发安全。
+     */
     private final Map<String, MapperLocation> statementIndex = new ConcurrentHashMap<>();
+    /** 降级回调：采集侧解析异常时通知运行时 */
     private final Runnable degraded;
+
+    /** 默认构造器：降级回调为空操作 */
     public MyBatisSqlInterceptor() { this(() -> {}); }
+
+    /**
+     * 构造拦截器。
+     *
+     * @param degraded 降级回调（解析失败或采集异常时调用）
+     */
     public MyBatisSqlInterceptor(Runnable degraded) { this.degraded = degraded; }
+
+    /** 安全调用降级回调，回调本身的异常也会被吞掉 */
     private void failure() { try { degraded.run(); } catch (Throwable ignored) { } }
 
+    /**
+     * 拦截 Executor 的 query/update：解析并压入 Mapper 语义作用域，执行原始调用后恢复。
+     * 采集侧任何失败都不会阻止 {@code invocation.proceed()}。
+     */
     @Override
     public Object intercept(Invocation invocation) throws Throwable {
         SemanticContext.Scope scope = null;
@@ -66,7 +92,14 @@ public class MyBatisSqlInterceptor implements Interceptor {
     }
 
     /**
-     * 从 MappedStatement 解析 Mapper 位置
+     * 从 {@link MappedStatement} 解析 Mapper 位置：
+     * <ol>
+     *   <li>由 statementId（{@code namespace.method}）拆分出接口类名与方法名；</li>
+     *   <li>反射加载接口类，推导源文件名、JVM 描述符，并尝试定位 Java 方法行号；</li>
+     *   <li>根据 resource 后缀判断定义方式（XML / ANNOTATION），XML 时定位 statement 所在行并规范化资源路径；</li>
+     *   <li>若为 Provider 方式则补充 providerClass / providerMethod。</li>
+     * </ol>
+     * 任何子步骤失败只降级为缺失字段，不抛出异常。
      */
     MapperLocation resolveMapperLocation(MappedStatement ms) {
         MapperLocation loc = new MapperLocation(ms.getId());
@@ -121,6 +154,10 @@ public class MyBatisSqlInterceptor implements Interceptor {
         return loc;
     }
 
+    /**
+     * 识别 Provider 方式（{@code ProviderSqlSource}）的定义来源，通过反射读取 providerType 与 providerMethod。
+     * Provider 内部字段在不同 MyBatis 版本间有差异，读取失败时保留 definitionKind=PROVIDER 并优雅降级。
+     */
     private void resolveProvider(MappedStatement statement, MapperLocation location) {
         Object source = statement.getSqlSource();
         if (source == null || !source.getClass().getName().contains("ProviderSqlSource")) return;
@@ -138,12 +175,19 @@ public class MyBatisSqlInterceptor implements Interceptor {
         }
     }
 
+    /**
+     * 生成方法的 JVM 描述符，例如 {@code (Ljava/lang/String;I)Ljava/util/List;}，
+     * 作为 {@link MapperLocation#getMapperMethodDescriptor()} 的稳定标识。
+     */
     static String jvmDescriptor(Method method) {
         StringBuilder out = new StringBuilder("(");
         for (Class<?> parameter : method.getParameterTypes()) out.append(typeDescriptor(parameter));
         return out.append(')').append(typeDescriptor(method.getReturnType())).toString();
     }
 
+    /**
+     * 将单个 Class 转为 JVM 类型描述符（数组用其内部名，引用类型用 L...;，基本类型用单字母）。
+     */
     private static String typeDescriptor(Class<?> type) {
         if (type.isArray()) return type.getName().replace('.', '/');
         if (!type.isPrimitive()) return "L" + type.getName().replace('.', '/') + ";";
@@ -158,6 +202,13 @@ public class MyBatisSqlInterceptor implements Interceptor {
         return "D";
     }
 
+    /**
+     * 在源码文件中查找方法名所在行：跳过单行注释，匹配 {@code methodName(} 形式。
+     *
+     * @param sourcePath 源码绝对或可读路径
+     * @param methodName 方法名
+     * @return 行号（从 1 开始）；无法定位时返回 0
+     */
     int findJavaMethodLine(String sourcePath, String methodName) {
         if (sourcePath == null || methodName == null) return 0;
         Pattern pattern = Pattern.compile("\\b" + Pattern.quote(methodName) + "\\s*\\(");
@@ -171,10 +222,17 @@ public class MyBatisSqlInterceptor implements Interceptor {
         return 0;
     }
 
+    /**
+     * 在 XML 资源中查找指定 statement id 所在行（匹配 select/insert/update/delete/sql 标签）。
+     *
+     * @param resource      XML 资源位置（支持 classpath、普通文件、file: 与 Spring 的 [xxx] 形式）
+     * @param statementName statement 的 id
+     * @return 行号（从 1 开始）；无法定位时返回 0
+     */
     int findXmlStatementLine(String resource, String statementName) {
         if (resource == null || statementName == null) return 0;
-        Pattern pattern = Pattern.compile("<(?:select|insert|update|delete|sql)\\b[^>]*\\bid\\s*=\\s*['\"]"
-                + Pattern.quote(statementName) + "['\"]", Pattern.CASE_INSENSITIVE);
+        Pattern pattern = Pattern.compile("<(?:select|insert|update|delete|sql)\\b[^>]*\\bid\\s*=\\s*['\\\"]"
+                + Pattern.quote(statementName) + "['\\\"]", Pattern.CASE_INSENSITIVE);
         try (InputStream input = openResource(resource);
              BufferedReader reader = input == null ? null : new BufferedReader(new InputStreamReader(input, "UTF-8"))) {
             if (reader == null) return 0;
@@ -188,6 +246,9 @@ public class MyBatisSqlInterceptor implements Interceptor {
         return 0;
     }
 
+    /**
+     * 打开 XML 资源输入流：兼容 Spring 资源描述（如 {@code file [path]}）、file: URI、文件系统路径与 classpath 资源。
+     */
     private InputStream openResource(String resource) throws IOException {
         String candidate = resource.trim();
         int bracketStart = candidate.indexOf('[');
@@ -204,6 +265,9 @@ public class MyBatisSqlInterceptor implements Interceptor {
         return Thread.currentThread().getContextClassLoader().getResourceAsStream(classpath);
     }
 
+    /**
+     * 规范化 XML 资源标识为 classpath 相对路径（去掉 Spring 的 [..]、/src/main/resources/、/target/classes/ 前缀，统一分隔符）。
+     */
     private String normalizeResourceIdentity(String resource) {
         String value = resource == null ? "" : resource.trim();
         int start = value.indexOf('[');
@@ -219,7 +283,15 @@ public class MyBatisSqlInterceptor implements Interceptor {
     }
 
     /**
-     * 获取参数值字符串（用于显示）
+     * 获取参数值字符串（用于独立 SQL 日志显示）。
+     *
+     * <p>按 BoundSql 的 ParameterMapping 顺序从参数对象（或附加参数）中取值并格式化；
+     * 参数为简单类型（无 ParameterMapping）时直接格式化；出现任何异常时回退为 {@code parameterObject.toString()}。</p>
+     *
+     * @param ms                MappedStatement
+     * @param boundSql          BoundSql（含参数映射与附加参数）
+     * @param parameterObject   参数对象（可为 null）
+     * @return 格式化后的参数值字符串；参数对象为 null 时返回 null
      */
     public static String getParameterString(MappedStatement ms, BoundSql boundSql, Object parameterObject) {
         if (parameterObject == null) return null;
@@ -251,6 +323,7 @@ public class MyBatisSqlInterceptor implements Interceptor {
         }
     }
 
+    /** 格式化单个参数值：字符串与日期加单引号，null 输出 "null"，其他用 toString */
     private static String formatValue(Object val) {
         if (val == null) return "null";
         if (val instanceof String) return "'" + val + "'";
@@ -260,11 +333,13 @@ public class MyBatisSqlInterceptor implements Interceptor {
         return val.toString();
     }
 
+    /** MyBatis 插件机制入口：用 {@link Plugin#wrap} 为目标对象创建代理 */
     @Override
     public Object plugin(Object target) {
         return Plugin.wrap(target, this);
     }
 
+    /** 无额外属性需要绑定 */
     @Override
     public void setProperties(Properties properties) {}
 }

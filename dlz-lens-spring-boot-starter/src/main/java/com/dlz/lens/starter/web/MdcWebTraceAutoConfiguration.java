@@ -7,7 +7,9 @@ import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/** Registers traceId MDC propagation for log-only applications. */
+/**
+ * 轻量日志埋点自动配置（无 {@link com.dlz.lens.client.capture.ClientCaptureRuntime} Bean 时生效）：注册 {@link MdcWebTraceFilter}，为只需要 traceId 日志关联、不启用完整采集运行时的应用提供 MDC 透传。
+ */
 @Configuration
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @ConditionalOnMissingBean(ClientCaptureRuntime.class)

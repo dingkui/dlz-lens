@@ -1,9 +1,8 @@
 package com.dlz.lens.admin.analysis;
 
-import lombok.Getter;
-
 import com.dlz.lens.admin.model.RequestTrace;
 import com.dlz.lens.protocol.model.BuildIdentity;
+import lombok.Getter;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -15,7 +14,11 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/** Coordinates deterministic compilation, cataloging and optional persistence. */
+/**
+ * Story 引擎：协调“编译 → 目录归并 → 可选持久化”的主流程。
+ *
+ * <p>职责：接收完整请求实例并驱动 StoryCompiler；把编译结果写入 StoryCatalog；可选挂载 StoryStore 做快照恢复、定期维护与清理；对外暴露目录统计与诊断信息，并实现 AutoCloseable 在关闭时刷盘。</p>
+ */
 public class StoryEngine implements AutoCloseable {
     @Getter private final StoryCompiler compiler;
     @Getter private final StoryCatalog catalog;

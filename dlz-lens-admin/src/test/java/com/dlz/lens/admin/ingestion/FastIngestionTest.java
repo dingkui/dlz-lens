@@ -5,6 +5,9 @@ import java.io.*;
 import java.nio.charset.StandardCharsets;
 import static org.assertj.core.api.Assertions.*;
 
+/**
+ * 高性能接收测试：验证有界读取类型化行并拒绝截断数据。
+ */
 class FastIngestionTest {
     @Test void readsBoundedTypedRowsAndRejectsTruncation() throws Exception {
         var head="""

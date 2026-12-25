@@ -4,6 +4,9 @@ import com.dlz.lens.admin.model.RequestTrace;
 import org.junit.jupiter.api.Test;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
+/**
+ * 请求检索服务测试：验证客户端选择在分页前生效、所有留存请求先过滤再分页并结合证据与版本、任务过滤不混入 HTTP 或尝试记录、区分业务失败与 HTTP 失败及已恢复错误、拒绝模糊过滤而不是返回未过滤结果。
+ */
 class TraceSearchServiceTest {
     @Test void clientSelectionIsAppliedBeforePaging() {
         var store = new InMemoryStorage(10,10);

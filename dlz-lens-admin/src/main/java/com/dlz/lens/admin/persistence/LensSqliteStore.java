@@ -8,7 +8,9 @@ import java.nio.file.Path;
 import java.util.UUID;
 import java.util.function.Function;
 
-/** A private named dlz-db binding. No changes to the process default. */
+/**
+ * Admin 私有 SQLite 存储绑定：使用独立的命名 dlz-db 绑定（不改变进程默认绑定），封装连接、写入事务、关闭等操作。
+ */
 final class LensSqliteStore implements AutoCloseable {
     private final String name = "lens-" + UUID.randomUUID();
     private final JdbcTemplate jdbc;

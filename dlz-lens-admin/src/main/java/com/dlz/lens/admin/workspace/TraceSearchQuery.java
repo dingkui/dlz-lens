@@ -3,7 +3,9 @@ package com.dlz.lens.admin.workspace;
 import lombok.Getter;
 import lombok.Setter;
 
-/** Bounded request search. Filtering always precedes pagination. */
+/**
+ * 有界请求搜索条件：包含 storyType/instance/entry/path、环境、代表样本、分布式 trace、触发类型、关键字、端点、方法、状态、发现、构建、应用、完整性、耗时范围、时间范围与分页参数；过滤始终先于分页。
+ */
 @Getter
 @Setter
 public class TraceSearchQuery {

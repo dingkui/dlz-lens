@@ -2,16 +2,25 @@ package com.dlz.lens.admin.ingestion;
 
 import com.dlz.lens.admin.persistence.EvidenceDatabase;
 import com.dlz.lens.protocol.model.EventRecord;
-import com.dlz.lens.protocol.transport.*;
-import com.fasterxml.jackson.databind.*;
-import com.fasterxml.jackson.databind.node.*;
+import com.dlz.lens.protocol.transport.EventBatch;
+import com.dlz.lens.protocol.transport.TraceCompletion;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+
 import java.io.*;
 import java.nio.charset.StandardCharsets;
-import java.security.*;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.*;
-import java.util.zip.*;
+import java.util.zip.GZIPInputStream;
+import java.util.zip.GZIPOutputStream;
 
-/** Legacy batches use gzip. Split batches pass compact fact rows directly to the SQL writer. */
+/**
+ * 紧凑批次数据：负责接收批次的解码与行准备。
+ *
+ * <p>兼容旧版 gzip JSON 批次，也支持性能模式下把紧凑事实行直接交给 SQL 写入器；包含字典字段去重、Row 行模型、准备与清理逻辑。</p>
+ */
 public final class PackedBatch {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final String[] FIELDS = {"callStack", "sourceAnchors","caller","mapperLocation"};

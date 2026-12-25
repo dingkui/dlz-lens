@@ -1,7 +1,5 @@
 package com.dlz.lens.admin.persistence;
 
-import lombok.Getter;
-
 import com.dlz.lens.admin.config.LensAdminProperties;
 import com.dlz.lens.admin.ingestion.AdminEventProcessor;
 import com.dlz.lens.admin.ingestion.SqlEventListener;
@@ -13,11 +11,19 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import lombok.Getter;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 
-/** Derived query indexes; accepted raw batches remain the recovery journal. */
+/**
+ * 证据查询索引持久化：维护派生查询索引，已接受的原始批次仍是恢复日志。
+ *
+ * <p>提供事件/Trace 的持久化与读取、失败记录、按保留策略清理、清空证据、诊断输出；查询结果做有界与脱敏处理；关闭时先排空数据库再释放。</p>
+ */
 public final class EvidencePersistence implements AutoCloseable {
     private static final String EVENTS = "events", TRACES = "request-traces";
     @Getter private final EvidenceDatabase database;

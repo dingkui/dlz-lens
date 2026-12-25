@@ -5,6 +5,9 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * MCP 耗时测试：验证已终结请求只报告耗时下界（未完整证据不给精确值）。
+ */
 class LensMcpTimingTest {
     @Test void reportsOnlyALowerBoundForFinalizedRequests() {
         var gap = LensMcpTools.timing(Map.of("evidenceFinalized", true, "totalCostMs", 2090,

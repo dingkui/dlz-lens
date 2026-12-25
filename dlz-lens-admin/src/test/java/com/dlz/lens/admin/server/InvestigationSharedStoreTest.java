@@ -15,6 +15,9 @@ import java.util.HashMap;
 import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * 调查共享存储测试：验证自动配置把同一内存存储注入保存、重开与调查控制器。
+ */
 class InvestigationSharedStoreTest {
     @Test void autoConfigurationInjectsOneMemoryStoreIntoSaveReopenAndInvestigationControllers() {
         new WebApplicationContextRunner().withConfiguration(AutoConfigurations.of(AdminWebConfiguration.class))

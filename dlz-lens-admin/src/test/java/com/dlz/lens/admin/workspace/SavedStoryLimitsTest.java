@@ -18,6 +18,9 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * 保存故事限制测试：验证导入请求的异常图有界并脱敏、null 或畸形导入栈帧不会破坏重开证据、保存保留超出异常消息上限的安全 SQL 与 URL。
+ */
 class SavedStoryLimitsTest {
     @TempDir Path directory;
 

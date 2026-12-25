@@ -1,21 +1,48 @@
 package com.dlz.lens.client.transport;
 
-import com.dlz.lens.client.capture.CaptureSuppression;
 import com.dlz.lens.client.config.LensClientProperties;
-import com.dlz.lens.protocol.transport.*;
 import com.dlz.lens.protocol.model.EventRecord;
-import com.fasterxml.jackson.databind.*;
+import com.dlz.lens.protocol.transport.EventAcknowledgement;
+import com.dlz.lens.protocol.transport.EventBatch;
+import com.dlz.lens.protocol.transport.TraceCompletion;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import lombok.extern.slf4j.Slf4j;
+
 import java.io.*;
-import java.net.*;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
-import java.nio.channels.*;
-import java.util.*;
-import java.util.stream.*;
-import java.util.zip.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import java.util.zip.GZIPOutputStream;
 
-/** A single producer owns the active segment. Replay only sees atomically sealed segments. */
+/**
+ * 性能模式下的行式（JSONL/NDJSON）本地分段投递器。
+ *
+ * <p>设计目标：在高吞吐场景用磁盘分段 + 文件接管避免内存积压与大 JSON 批次。要点：</p>
+ * <ul>
+ *   <li>目录按应用名隔离（{@code lines-<appName>}），启动时通过 {@code .lock} 文件锁确保同一目录只有一个生产者；</li>
+ *   <li>文件生命周期：{@code .writing}（正在追加）→ {@code .ready}（原子改名封口）→ {@code .sending}（重放中）；
+ *       损坏文件改为 {@code .bad}；重放只读取已封口的 ready 文件，不读正在写的分段；</li>
+ *   <li>写入使用追加 + FD sync；失败时截断回写入前长度保证不留下半条记录；</li>
+ *   <li>每个文件记录数达到 spoolRecordsPerFile 时封口；文件数占用达到 spoolMaxFiles 时暂停采集；</li>
+ *   <li>NDJSON 格式：首行 kind=batch 携带 v2 元数据与 count，后续每行为 event 或 completion；</li>
+ *   <li>发送优先走性能模式 {@code /files} 端点（GZIP 整个分段 + X-Lens-Digest SHA-256 校验，413 时回退逐批发送）；
+ *       否则解析分段后逐批发普通事件端点；</li>
+ *   <li>编码阶段用有界流限制展开后大小（性能模式 10 MiB，普通模式 4 MiB），避免持有完整未压缩请求。</li>
+ * </ul>
+ *
+ * <p>磁盘 spool 只是投递缓冲，不是本地 Story Catalog；确认成功后才删除文件。</p>
+ */
+@Slf4j
 final class LineDelivery implements AutoCloseable {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final int LIMIT=10*1024*1024;
@@ -46,7 +73,7 @@ final class LineDelivery implements AutoCloseable {
             }
         } catch(Exception e) {
             blocked=true;
-            org.slf4j.LoggerFactory.getLogger(getClass()).warn("Lens spool unavailable, collection paused",e);
+            log.warn("Lens spool unavailable, collection paused",e);
         }
     }
 

@@ -7,7 +7,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * SQL 事件监听器 - 收到 SqlRecord 后通过 WebSocket 广播给前端
+ * SQL 事件监听器实现：实现 {@link SqlEventListener}，收到事件后通过 {@link SqlWebSocketHandler} 广播给前端页面。
  */
 public class WsSqlEventListener implements SqlEventListener {
 

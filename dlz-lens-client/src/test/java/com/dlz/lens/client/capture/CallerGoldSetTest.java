@@ -14,6 +14,9 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * 调用方解析黄金集测试：验证与代理深度无关的业务帧选择、未知框架栈不伪造业务来源、来源锚点的角色/来源/置信度/Provider 证据，以及嵌套 SqlContext 恢复外层 Mapper。
+ */
 class CallerGoldSetTest {
     static Stream<Arguments> proxyStacks() {
         return Stream.of(

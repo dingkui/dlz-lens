@@ -10,9 +10,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * HTTP 采集自动装配
- * <p>dlz.lens.enabled=true 时生效，按类路径自动包装各 HTTP 客户端：
- * RestTemplate / OkHttpClient / WebClient / feign.Client。</p>
+ * HTTP 采集自动装配：在 {@code dlz.lens.enabled=true} 时按类路径条件分别装配 RestTemplate、OkHttp、WebClient、Feign 的采集包装。
+ *
+ * <p>RestTemplate/OkHttp/Feign 通过带保护的 BeanPostProcessor 包装；WebClient 通过 WebClientCustomizer 追加 {@link LensExchangeFilterFunction}（幂等检查避免重复），安装结果上报集成注册表。</p>
  */
 @Configuration
 @ConditionalOnProperty(name = "dlz.lens.enabled", havingValue = "true")

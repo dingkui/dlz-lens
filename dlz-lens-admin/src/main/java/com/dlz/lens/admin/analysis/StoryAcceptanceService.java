@@ -2,7 +2,11 @@ package com.dlz.lens.admin.analysis;
 
 import java.util.*;
 
-/** Compares matched observation cohorts while reusing the existing deterministic Story Diff. */
+/**
+ * Story 验收服务：复用确定性 Story Diff，比较同一标签队列内匹配的观测，计算新增/变化规则并生成验收报告。
+ *
+ * <p>设计要点：比较前做可比性判断（构建、归一化版本、标签范围等）和最小样本/分布校验；缺失或不匹配时返回 INCONCLUSIVE 而非通过。</p>
+ */
 public class StoryAcceptanceService {
     public StoryAcceptanceReport evaluate(StoryCatalog catalog, StoryAcceptanceRequest request) {
         Objects.requireNonNull(catalog, "catalog");

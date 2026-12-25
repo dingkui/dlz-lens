@@ -1,22 +1,13 @@
 package com.dlz.lens.admin.persistence;
 
-import com.dlz.lens.admin.analysis.StoryCatalogSnapshot;
-import com.dlz.lens.admin.analysis.StoryFamily;
-import com.dlz.lens.admin.analysis.StoryRevision;
-import com.dlz.lens.admin.analysis.StoryStore;
-import com.dlz.lens.admin.analysis.StoryType;
+import com.dlz.lens.admin.analysis.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
-/** One atomic catalog document, bounded by type/revision count and age. */
+/**
+ * 故事目录仓储：实现 {@link StoryStore}，以单个原子 JSON 文档保存目录快照，按 Type/Revision 数量与时间做保留上限；提供加载、保存、保留清理、统计与诊断。
+ */
 public final class CatalogRepository implements StoryStore {
     public static final String NAMESPACE = "catalog";
     public static final String DOCUMENT_ID = "snapshot";

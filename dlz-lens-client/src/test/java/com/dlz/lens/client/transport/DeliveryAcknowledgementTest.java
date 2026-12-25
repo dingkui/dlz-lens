@@ -21,6 +21,9 @@ import java.util.concurrent.atomic.*;
 import java.util.function.BooleanSupplier;
 import java.util.zip.GZIPInputStream;
 
+/**
+ * 投递确认与 spool 测试：验证背压重试复用同一请求体、只有身份匹配且完整计数的持久确认才移除 spool、关闭时取消网络并保留队列数据且不遗留发送线程、spool 容量与不同启动标识有界且文件名不冲突。
+ */
 class DeliveryAcknowledgementTest {
     @TempDir Path directory;
 

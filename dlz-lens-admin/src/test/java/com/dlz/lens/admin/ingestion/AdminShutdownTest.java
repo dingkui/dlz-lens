@@ -13,6 +13,9 @@ import java.io.IOException;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+/**
+ * Admin 关闭顺序测试：验证即使目录保存或其他回调失败，也先完成最终保存再关闭持久化。
+ */
 class AdminShutdownTest {
     @ParameterizedTest
     @ValueSource(booleans = {false, true})

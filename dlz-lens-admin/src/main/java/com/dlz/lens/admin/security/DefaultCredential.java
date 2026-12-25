@@ -6,7 +6,9 @@ import org.springframework.core.io.ClassPathResource;
 
 import java.util.Properties;
 
-/** Compare effective credentials against the bundled YAML, before environment overrides. */
+/**
+ * 默认凭据检测工具：将实际生效的配置凭据与打包 YAML 中的内置默认值比较，用于启动时告警和强校验（环境变量覆盖前检测），防止生产误用默认密码/令牌。
+ */
 public enum DefaultCredential {
     PASSWORD("password", "DLZ_LENS_PASSWORD", "控制台登录密码"),
     INGESTION("ingestion-token", "DLZ_LENS_TOKEN", "客户端上报 Token"),

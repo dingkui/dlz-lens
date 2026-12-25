@@ -1,17 +1,18 @@
 package com.dlz.lens.admin.api;
 
-import com.dlz.lens.admin.analysis.StoryAcceptanceReport;
-import com.dlz.lens.admin.analysis.StoryAcceptanceRequest;
-import com.dlz.lens.admin.analysis.StoryAcceptanceService;
-import com.dlz.lens.admin.analysis.StoryCatalog;
-import com.dlz.lens.admin.analysis.StoryCatalogSnapshot;
+import com.dlz.lens.admin.analysis.*;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 
-/** Offline acceptance for CI: no application startup, credentials, database, or network needed. */
+/**
+ * Story 验收离线 CLI：供 CI 使用，无需启动应用、连接数据库或访问网络即可复现验收报告。
+ *
+ * <p>用法：通过 main 传入参数文件/输入输出路径，解析验收请求后调用 StoryAcceptanceService 并输出报告与退出码。</p>
+ */
 public final class StoryAcceptanceCli {
     private StoryAcceptanceCli() {}
     public static void main(String[] args) { System.exit(run(args)); }

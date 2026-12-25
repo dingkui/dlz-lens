@@ -5,6 +5,9 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 import static org.assertj.core.api.Assertions.*;
 
+/**
+ * 客户端状态存储测试：验证不同启动标识相互隔离、拒绝更旧报告并标记重放为陈旧。
+ */
 class ClientStatusStoreTest {
     @Test void isolatesBootsRejectsOlderReportsAndMarksReplayStale() {
         AtomicLong now=new AtomicLong(1000000);ClientStatusStore store=new ClientStatusStore(now::get);

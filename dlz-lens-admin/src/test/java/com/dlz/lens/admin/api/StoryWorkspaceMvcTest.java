@@ -11,6 +11,9 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import java.nio.file.Path;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+/**
+ * 故事工作区 MVC 测试：验证嵌套控制台路径下的搜索绑定与可移植证据输出。
+ */
 class StoryWorkspaceMvcTest {
     @TempDir Path directory;
     @Test void nestedConsolePathBindsSearchAndProducesPortableEvidence() throws Exception {

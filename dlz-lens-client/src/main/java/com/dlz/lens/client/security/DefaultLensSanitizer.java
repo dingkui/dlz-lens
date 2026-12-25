@@ -1,26 +1,33 @@
 package com.dlz.lens.client.security;
-import com.dlz.lens.protocol.plugin.MaskedValue;
 
 import com.dlz.lens.client.config.CaptureConfig;
-import com.dlz.lens.client.security.SqlParameterBinder;
-import com.dlz.lens.protocol.model.ExecuteType;
-import com.dlz.lens.protocol.model.ExceptionDetail;
-import com.dlz.lens.protocol.model.HttpDetails;
-import com.dlz.lens.protocol.model.SqlParameter;
+import com.dlz.lens.protocol.model.*;
 import com.dlz.lens.protocol.plugin.CaptureRecord;
-import com.dlz.lens.protocol.model.StackFrame;
+import com.dlz.lens.protocol.plugin.MaskedValue;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.Locale;
+import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Conservative, dependency-free data policy for every DLZ Lens event source.
- * The default keeps diagnostic shape while removing values.
+ * 默认脱敏器：对所有事件源执行保守、零依赖的数据清理策略，在进入异步采集队列之前调用。
+ *
+ * <p>设计思路：默认保留“诊断形状”而去除具体值，宁可少信息也不泄露敏感数据。主要规则：</p>
+ * <ul>
+ *   <li>SQL：默认把字符串字面量与数字字面量替换为 {@code ?}（maskSqlLiterals），并清理敏感赋值、限长；</li>
+ *   <li>HTTP：URL 清理用户凭据、query 参数值（保留参数名）与 fragment；只保留响应头白名单
+ *       （content-type / content-length / accept）并再次脱敏；</li>
+ *   <li>Redis：只保留命令名 + 掩码；key 指纹必须是 64 位十六进制，否则丢弃；</li>
+ *   <li>MQ：只保留第一个 token + 掩码；</li>
+ *   <li>参数：默认输出 {@code [masked] xN}；仅当 captureParameters=true 时保留清理后的值；
+ *       {@code MaskedValue} 永远不还原真实值；captureBoundSql=true 时才回填并脱敏 bound SQL；</li>
+ *   <li>异常图：最多 8 个节点；校验 parentIndex/relation 合法性，孤立节点降级为 root；消息、类型、栈帧
+ *       字段都清理并限长，栈帧数受 maxStackFrames 限制；</li>
+ *   <li>清理完成后调用 {@code clearParamArray()} 丢弃原始参数数组引用。</li>
+ * </ul>
+ *
+ * <p>所有上限来自 {@link CaptureConfig}（maxSqlLength/maxParameterLength/maxUrlLength/maxErrorLength 等），
+ * 超长时截断并追加 {@code ...}（仅在 length 判断可选时）。</p>
  */
 public final class DefaultLensSanitizer implements LensSanitizer {
 

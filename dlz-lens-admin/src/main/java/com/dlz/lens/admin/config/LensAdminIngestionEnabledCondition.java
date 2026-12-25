@@ -4,7 +4,9 @@ import org.springframework.context.annotation.Condition;
 import org.springframework.context.annotation.ConditionContext;
 import org.springframework.core.type.AnnotatedTypeMetadata;
 
-/** Controls the Admin ingestion endpoint. */
+/**
+ * Spring 条件注解实现：根据 {@link LensAdminProperties} 判断是否启用 Admin 数据接收（ingestion）入口。
+ */
 public class LensAdminIngestionEnabledCondition implements Condition {
 
     @Override

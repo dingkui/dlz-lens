@@ -6,7 +6,9 @@ import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Endpoint -> observed causal route -> database/service -> repository source documentation. */
+/**
+ * 业务路由服务：把“入口 → 观测到的因果路由 → 数据库/服务 → 仓储源码”组织为可读的业务路由说明（含 Markdown 输出），供业务目录与排障文档使用。
+ */
 public class BusinessRouteService {
     private static final Pattern TABLE = Pattern.compile("(?i)\\b(?:from|join|update|into)\\s+([`\\\"\\[]?[A-Za-z_][A-Za-z0-9_$]*[`\\\"\\]]?(?:\\.[`\\\"\\[]?[A-Za-z_][A-Za-z0-9_$]*[`\\\"\\]]?)?)");
     public BusinessRouteReport describe(StoryCatalog catalog, String familyId, String buildId) {

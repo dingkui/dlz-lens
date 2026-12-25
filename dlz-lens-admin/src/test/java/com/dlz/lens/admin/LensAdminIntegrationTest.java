@@ -41,6 +41,9 @@ import static org.assertj.core.api.Assertions.assertThat;
         "dlz.lens.mcp.read-token=reader-test-token",
         "dlz.lens.mcp.write-token=knowledge-test-token", "dlz.lens.mcp.write-app=catalog-test"
 })
+/**
+ * Admin 端到端集成测试：目录写入与运行时来源合并、MCP 工具初始化与鉴权/来源/协议/体积校验、控制台登录访问与 Agent 事件接收、应用删除需显式认证、畸形报文拒绝、仅拥有服务端运行时与私有控制台存储。
+ */
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class LensAdminIntegrationTest {
     private static final Path DATABASE = temporaryDatabase();

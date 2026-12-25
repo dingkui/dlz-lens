@@ -6,8 +6,7 @@ import lombok.Setter;
 import java.io.Serializable;
 
 /**
- * 热点 SQL 聚合统计 - 按归一化 SQL 模式（sqlDigest）聚合。
- * <p>用于识别热点 SQL：同模式 SQL 的执行次数、耗时分布、慢/错次数、示例调用者。</p>
+ * 热点 SQL 聚合统计：按归一化 SQL 模式（sqlDigest）汇总执行次数、耗时分布、慢/错次数与示例调用者，用于识别热点 SQL。
  */
 @Getter
 @Setter

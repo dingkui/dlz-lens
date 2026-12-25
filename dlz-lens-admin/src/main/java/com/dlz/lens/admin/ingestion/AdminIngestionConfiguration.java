@@ -13,7 +13,9 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/** Creates the ingestion runtime for a Server deployed without an application-side agent. */
+/**
+ * Admin 接收运行时配置：为未部署应用侧 Agent 的独立 Server 创建内置采集运行时（collector）并在销毁时关闭。
+ */
 @Configuration
 @AutoConfigureBefore(AdminWebConfiguration.class)
 @org.springframework.context.annotation.Conditional(LensAdminIngestionEnabledCondition.class)

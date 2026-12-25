@@ -23,6 +23,9 @@ import java.nio.file.Path;
 
 import javax.sql.DataSource;
 
+/**
+ * Admin 持久化集成测试：验证持久确认与重复身份在数据库和接收器重启后保持、SQLite 写失败绝不确认或准入、失败批次可重试索引且清理不复活、目录观测计数在原始日志重放时不重复计数、重放修复重复且迟到新事件只终结一次、窗口满时恢复跳过被驱逐事件、WAL 锁等待与保留使用常规数据源、清理每个故事保留最新现场且只删除所选应用条目。
+ */
 class AdminPersistenceIntegrationTest {
     @TempDir Path directory;
 

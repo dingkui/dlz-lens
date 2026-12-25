@@ -6,6 +6,9 @@ import com.dlz.lens.client.context.RuntimeTraceContext;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * 手动埋点工具测试：验证无运行时时的空实现行为，以及步骤共享 traceId、属性受限且不记录凭据。
+ */
 class LensToolsTest {
     @Test void unavailableCollectorIsAnInertFacade() {
         LensTools tools = new LensTools(() -> { throw new IllegalStateException("unavailable"); });

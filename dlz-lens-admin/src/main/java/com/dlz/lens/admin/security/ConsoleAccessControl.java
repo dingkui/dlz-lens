@@ -6,7 +6,11 @@ import jakarta.servlet.http.HttpSession;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 
-/** Console 统一访问控制规则，供 REST、Controller 和 WebSocket 共用。 */
+/**
+ * Console 统一访问控制规则：供 REST、Controller 与 WebSocket 共用。
+ *
+ * <p>负责配置合法性校验、基于 Session 的认证状态管理、凭据常量时间比较（防时序攻击）与过期/刷新策略；不依赖具体 Servlet API。</p>
+ */
 public final class ConsoleAccessControl {
 
     public static final String SESSION_AUTH_KEY = "dlz_lens_authenticated";
@@ -33,6 +37,9 @@ public final class ConsoleAccessControl {
         }
     }
 
+/**
+ * 判断请求是否已通过控制台认证：校验 Session 认证标记与时限，未配置认证时按配置策略决定是否放行（默认失败关闭）。
+ */
     public boolean isAuthenticated(HttpSession session) {
         if (properties.isInsecureLocalMode()) return true;
         return properties.isAuthEnabled() && session != null

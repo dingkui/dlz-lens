@@ -8,7 +8,9 @@ import org.springframework.web.servlet.HandlerMapping;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
-/** Captures the stable Spring route and HandlerMethod without application annotations. */
+/**
+ * 故事入口拦截器：在请求进入 Handler 前，把 Spring 解析出的最佳匹配路由模板 {@code BEST_MATCHING_PATTERN_ATTRIBUTE} 与 HandlerMethod 的类/方法名写入当前上下文，无需业务注解。
+ */
 public class StoryEntryInterceptor implements HandlerInterceptor {
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {

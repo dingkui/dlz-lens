@@ -3,7 +3,9 @@ package com.dlz.lens.admin.config;
 import lombok.Getter;
 import lombok.Setter;
 
-/** 核心配置 - 纯 POJO，不依赖 Spring */
+/**
+ * Admin 处理层核心配置 POJO：定义队列容量、故事/索引/清理等处理与保留参数，不依赖 Spring。
+ */
 @Getter
 @Setter
 public class AdminProcessingConfig {

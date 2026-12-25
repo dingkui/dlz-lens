@@ -7,7 +7,18 @@ import org.springframework.core.env.Environment;
 import org.springframework.core.type.AnnotatedTypeMetadata;
 import java.util.*;
 
-/** Class-name-only probes run before Spring inspects an adapter's optional signatures. */
+/**
+ * 采集能力条件探测（SpringBootCondition）：在 Spring 检查适配器可选签名之前，仅按类名与关键方法签名判断依赖是否满足。
+ *
+ * <p>设计思路：</p>
+ * <ul>
+ * <li>PROBES 为每个适配器(jdbc/mybatis/http.*、redis.*、logback)声明必需的类与方法（支持 {@code 类#方法(参数)->返回类型} 精确探测）；</li>
+ * <li>DESCRIPTORS 为各能力生成协议层 {@link com.dlz.lens.protocol.plugin.PluginDescriptor}；</li>
+ * <li>{@code state} 返回 AVAILABLE / DISABLED / MISSING_DEPENDENCY / INCOMPATIBLE：总开关关闭或能力配置为 false/非法模式时禁用，类缺失为 MISSING_DEPENDENCY，方法/返回类型不符为 INCOMPATIBLE；</li>
+ * <li>配置项 {@code dlz.lens.capture.<key>} 优先，其次组名 {@code dlz.lens.capture.<group>}，默认 auto。</li>
+ * </ul>
+ * <p>内部类 Jdbc/MyBatis/RestTemplate/OkHttp/WebClient/Feign/SpringDataRedis/Lettuce/Logback 供 @Conditional 使用。</p>
+ */
 public abstract class CaptureConditions extends SpringBootCondition {
     public static final Map<String, String[]> PROBES = new LinkedHashMap<>();
     static {

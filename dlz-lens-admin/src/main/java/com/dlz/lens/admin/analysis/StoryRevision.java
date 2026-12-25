@@ -1,15 +1,19 @@
 package com.dlz.lens.admin.analysis;
 
+import com.dlz.lens.protocol.model.SourceAnchorSet;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Getter;
 import lombok.Setter;
 
-import com.dlz.lens.protocol.model.SourceAnchorSet;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import java.io.Serializable;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Aggregated observations of one StoryType in one build/environment revision. */
+/**
+ * 某个 StoryType 在特定构建/环境（修订）下的观测聚合：累计观测数、错误数、耗时分布（metricTotals/maximums）、Finding 与查询变体计数、来源锚点、各标签队列 CohortMetrics 与步骤来源锚点。
+ *
+ * <p>平均耗时与 P95 为只读派生属性（由各 cohort 直方图合并计算），不参与反序列化写入。</p>
+ */
 @Getter
 public class StoryRevision implements Serializable {
     private static final long serialVersionUID = 1L;

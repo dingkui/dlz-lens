@@ -1,13 +1,15 @@
 package com.dlz.lens.admin.analysis;
 
+import com.dlz.lens.protocol.model.SourceAnchorSet;
 import lombok.Getter;
 import lombok.Setter;
 
-import com.dlz.lens.protocol.model.SourceAnchorSet;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Documentation generated only from observed complete runtime routes. */
+/**
+ * 业务路由报告模型：只根据已观测到的完整运行时路由生成文档数据，包含入口、数据库/服务、仓储来源等描述。
+ */
 public class BusinessRouteReport {
     @Getter @Setter private long generatedAt = System.currentTimeMillis();
     @Getter @Setter private String buildId;

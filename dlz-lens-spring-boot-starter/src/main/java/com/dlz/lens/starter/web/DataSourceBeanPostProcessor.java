@@ -1,10 +1,10 @@
 package com.dlz.lens.starter.web;
 
+import lombok.extern.slf4j.Slf4j;
+
 import com.dlz.lens.client.capture.ClientCaptureRuntime;
 
 import com.dlz.lens.jdbc.proxy.ProxyDataSource;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.BeansException;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.config.BeanPostProcessor;
@@ -12,12 +12,11 @@ import org.springframework.beans.factory.config.BeanPostProcessor;
 import javax.sql.DataSource;
 
 /**
- * 自动包装 Spring 容器中的所有 DataSource Bean
- * 在 Bean 初始化后用 ProxyDataSource 包装，拦截所有 JDBC 操作
+ * DataSource 自动包装后置处理器：在 Bean 初始化后，若存在已启动的采集运行时且尚未包装，则返回 {@link ProxyDataSource} 代理以拦截所有 JDBC 操作；重复包装与未启动时原样返回。
  */
+@Slf4j
 public class DataSourceBeanPostProcessor implements BeanPostProcessor {
 
-    private static final Logger log = LoggerFactory.getLogger(DataSourceBeanPostProcessor.class);
     private final ObjectProvider<ClientCaptureRuntime> collectorProvider;
 
     public DataSourceBeanPostProcessor(ObjectProvider<ClientCaptureRuntime> collectorProvider) {

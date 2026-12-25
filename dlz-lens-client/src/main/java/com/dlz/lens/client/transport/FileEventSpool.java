@@ -11,7 +11,17 @@ import java.util.Comparator;
 import java.util.Optional;
 import java.util.stream.Stream;
 
-/** Small append-safe batch spool. It is a delivery buffer, never a local Story Catalog. */
+/**
+ * 小型 append-safe 磁盘批次缓冲（普通模式 spool）：把 {@link EventBatch} 以 Java 序列化形式写入单个分段文件，作为投递缓冲而不是本地 Story Catalog。
+ *
+ * <p>实现要点：</p>
+ * <ul>
+ * <li>写入采用“临时文件 + 原子改名”生成 {@code .pending} 文件，避免半写文件被读到；</li>
+ * <li>按总字节上限控制容量，写入前检查；超出返回 false 由上层计入丢弃；</li>
+ * <li>按文件名（时间戳+批次序号）排序取出最旧批次重发，确认后删除文件；</li>
+ * <li>所有读写异常被捕获降级，不让传输线程崩溃。</li>
+ * </ul>
+ */
 final class FileEventSpool {
     private final Path directory;
     private final long maxBytes;

@@ -19,18 +19,45 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * PreparedStatement 代理 - 拦截 execute/executeQuery/executeUpdate
- * 记录 SQL、参数、耗时、行数
+ * PreparedStatement 代理：拦截 execute / executeQuery / executeUpdate 等执行方法，
+ * 采集 SQL 文本、绑定参数、耗时、影响行数、成功失败以及 Mapper 位置来源。
+ *
+ * <p>设计思路：</p>
+ * <ul>
+ *   <li>直接实现 {@link PreparedStatement}（委托模式），而不是动态代理：PreparedStatement 方法数量多但行为简单，
+ *       显式转发便于精确覆盖不同 JDBC 驱动可能调用的重载方法；</li>
+ *   <li>参数在 {@code setXxx} 时记录到 {@code params}（按参数下标 TreeMap），执行时通过 {@code snapshotParams()}
+ *       生成按位排列的 {@code Object[]} 放入 {@link CaptureRecord#setParamArray}；</li>
+ *   <li>隐私保护：默认只保存 {@link MaskedValue}（仅类型名），只有 {@code collector.captureParameters()} 为 true
+ *       或调用方显式传入 {@link MaskedValue} 时才保留真实值；流/Blob/Clob 等大对象统一以占位字符串记录；</li>
+ *   <li>Mapper 来源：构造时优先读取 {@link SemanticContext#getMapperLocation()} 并快照保存，
+ *       记录时优先取当前语义上下文中的位置，确保 MyBatis 拦截器设置的 Mapper 信息能关联到本次 SQL；</li>
+ *   <li>批处理：addBatch 时保存当前参数快照到 {@code batchParams}，executeBatch 结束后清空；</li>
+ *   <li>所有采集异常被捕获并上报 {@code captureFailed("jdbc")}，SQL 执行结果与异常原样返回/抛出。</li>
+ * </ul>
  */
 public class TracingStatement implements PreparedStatement {
 
+    /** 被包装的真实 PreparedStatement */
     private final PreparedStatement delegate;
+    /** 预编译的 SQL 文本 */
     private final String sql;
+    /** 采集服务 */
     private final CaptureService collector;
+    /** 构造时从语义上下文快照的 Mapper 位置（可能为 null） */
     private final MapperLocation mapperLocation;
+    /** 当前已设置的参数（参数下标 -> 值或 MaskedValue） */
     private final Map<Integer, Object> params = new TreeMap<>();
+    /** 批处理期间各批次的参数快照 */
     private final List<Object[]> batchParams = new ArrayList<>();
 
+    /**
+     * 构造代理（由 {@link TracingConnection} 内部调用）。
+     *
+     * @param delegate  真实 PreparedStatement
+     * @param sql       预编译 SQL
+     * @param collector 采集服务
+     */
     TracingStatement(PreparedStatement delegate, String sql, CaptureService collector) {
         this.delegate = delegate;
         this.sql = sql;
@@ -39,6 +66,10 @@ public class TracingStatement implements PreparedStatement {
         this.mapperLocation = location instanceof MapperLocation ? (MapperLocation) location : null;
     }
 
+    /**
+     * 按 SQL 前缀粗略识别执行类型（SELECT/WITH/SHOW/DESCRIBE 归为查询）。
+     * 仅用于分类与展示，不做完整 SQL 解析。
+     */
     private ExecuteType detectType(String sql) {
         if (sql == null) return ExecuteType.OTHER_SQL;
         String s = sql.trim().toUpperCase();
@@ -49,6 +80,16 @@ public class TracingStatement implements PreparedStatement {
         return ExecuteType.OTHER_SQL;
     }
 
+    /**
+     * 记录一次 SQL 执行：创建 CaptureRecord，附带参数快照、影响行数与 Mapper 位置，并提交 finish。
+     * 任何采集异常只上报降级，不影响业务。
+     *
+     * @param executedSql  实际执行的 SQL（批量时为带批注的 SQL）
+     * @param startNanos   开始时间（System.nanoTime）
+     * @param success      是否成功
+     * @param error        失败异常，成功为 null
+     * @param affectedRows 影响行数，未知为 null
+     */
     private void recordExecute(String executedSql, long startNanos, boolean success, Throwable error, Integer affectedRows) {
         try {
             CaptureRecord record = collector.newRecord(detectType(executedSql), executedSql, 3);
@@ -65,7 +106,10 @@ public class TracingStatement implements PreparedStatement {
     }
 
     // ==================== 拦截的核心方法 ====================
+    // 以下重载覆盖 PreparedStatement 的无参执行方法与 Statement 的带 SQL 参数执行方法；
+    // 每个方法都测量耗时、记录成功/失败，并将原始结果或异常原样返回/抛出。
 
+    /** 执行无参查询，记录结果集不包含行数信息（affectedRows 保持未知） */
     @Override
     public ResultSet executeQuery() throws SQLException {
         long start = System.nanoTime();
@@ -80,6 +124,7 @@ public class TracingStatement implements PreparedStatement {
         }
     }
 
+    /** 执行无参更新，记录返回的影响行数 */
     @Override
     public int executeUpdate() throws SQLException {
         long start = System.nanoTime();
@@ -93,6 +138,7 @@ public class TracingStatement implements PreparedStatement {
         }
     }
 
+    /** 执行任意语句（execute），不记录影响行数 */
     @Override
     public boolean execute() throws SQLException {
         long start = System.nanoTime();
@@ -106,6 +152,7 @@ public class TracingStatement implements PreparedStatement {
         }
     }
 
+    /** 执行大更新，将 long 行数安全收窄为 int（JDBC 协议字段限制） */
     @Override
     public long executeLargeUpdate() throws SQLException {
         long start = System.nanoTime();
@@ -119,6 +166,7 @@ public class TracingStatement implements PreparedStatement {
         }
     }
 
+    /** 执行批处理：在 SQL 后附加 batch 批注记录为一次事件，结束后清空批次参数快照 */
     @Override
     public int[] executeBatch() throws SQLException {
         long start = System.nanoTime();
@@ -134,17 +182,26 @@ public class TracingStatement implements PreparedStatement {
         }
     }
 
+    /** 加入批处理：在委托执行的同时保存当前参数快照 */
     @Override
     public void addBatch() throws SQLException {
         delegate.addBatch();
         batchParams.add(snapshotParams());
     }
 
+    /**
+     * 记录一个绑定参数：在未开启参数采集时只保存 {@link MaskedValue}（仅类型），
+     * 已开启或调用方已传入 MaskedValue 时保存真实值/占位对象。
+     */
     private void setParam(int parameterIndex, Object value) {
         params.put(parameterIndex, collector.captureParameters() || value instanceof MaskedValue
                 ? value : MaskedValue.of(value));
     }
 
+    /**
+     * 把按参数下标存储的 params 展开为从 0 开始按下标排列的数组（下标 1 对应数组 0）。
+     * 无参数时返回空数组。
+     */
     private Object[] snapshotParams() {
         if (params.isEmpty()) return new Object[0];
         int maxIndex = params.keySet().stream().mapToInt(Integer::intValue).max().orElse(0);
@@ -157,6 +214,7 @@ public class TracingStatement implements PreparedStatement {
 
     // ==================== Statement 接口方法（普通 Statement 也走这里拦截） ====================
 
+    /** 执行带 SQL 的查询 */
     @Override
     public ResultSet executeQuery(String sql) throws SQLException {
         long start = System.nanoTime();
@@ -170,6 +228,7 @@ public class TracingStatement implements PreparedStatement {
         }
     }
 
+    /** 执行带 SQL 的更新 */
     @Override
     public int executeUpdate(String sql) throws SQLException {
         long start = System.nanoTime();
@@ -183,6 +242,7 @@ public class TracingStatement implements PreparedStatement {
         }
     }
 
+    /** 执行带 SQL 的任意语句 */
     @Override
     public boolean execute(String sql) throws SQLException {
         long start = System.nanoTime();
@@ -196,6 +256,7 @@ public class TracingStatement implements PreparedStatement {
         }
     }
 
+    /** 执行带 SQL 的更新并指定自动生成主键策略 */
     @Override
     public int executeUpdate(String sql, int autoGeneratedKeys) throws SQLException {
         long start = System.nanoTime();
@@ -209,6 +270,7 @@ public class TracingStatement implements PreparedStatement {
         }
     }
 
+    /** 执行带 SQL 的任意语句并指定自动生成主键策略 */
     @Override
     public boolean execute(String sql, int autoGeneratedKeys) throws SQLException {
         long start = System.nanoTime();
@@ -222,6 +284,7 @@ public class TracingStatement implements PreparedStatement {
         }
     }
 
+    /** 执行带 SQL 的大更新，行数超过 int 上限时截断为 Integer.MAX_VALUE */
     @Override
     public long executeLargeUpdate(String sql) throws SQLException {
         long start = System.nanoTime();
@@ -236,6 +299,9 @@ public class TracingStatement implements PreparedStatement {
     }
 
     // ==================== 参数设置方法（捕获参数值） ====================
+    // 每个 setXxx 都先委托真实 Statement 设置参数，再通过 setParam 记录到本地 params：
+    // - 基础类型/字符串/日期/对象等保留值（由 setParam 决定是否掩码为 MaskedValue）；
+    // - 流、Blob、Clob、Array、Ref、RowId、SQLXML 等大对象只记录类型占位字符串，避免持有引用和复制数据。
 
     @Override public void setNull(int parameterIndex, int sqlType) throws SQLException { delegate.setNull(parameterIndex, sqlType); setParam(parameterIndex, null); }
     @Override public void setBoolean(int parameterIndex, boolean x) throws SQLException { delegate.setBoolean(parameterIndex, x); setParam(parameterIndex, x); }
@@ -286,10 +352,12 @@ public class TracingStatement implements PreparedStatement {
     @Override public void setNClob(int parameterIndex, Reader reader) throws SQLException { delegate.setNClob(parameterIndex, reader); setParam(parameterIndex, "[nclob]"); }
     @Override public void setNull(int paramIndex, int sqlType, String typeName) throws SQLException { delegate.setNull(paramIndex, sqlType, typeName); setParam(paramIndex, null); }
 
-    // clearParameters 需要清空 params
+    /** 清空真实语句参数的同时清空本地参数快照，避免下次执行错误复用 */
     @Override public void clearParameters() throws SQLException { delegate.clearParameters(); params.clear(); }
 
     // ==================== 其余委托方法（直接转发） ====================
+    // 这些方法不涉及统计语义，原样转发给真实 Statement，保持 JDBC 行为完全一致。
+
     @Override public void close() throws SQLException { delegate.close(); }
     @Override public int getMaxFieldSize() throws SQLException { return delegate.getMaxFieldSize(); }
     @Override public void setMaxFieldSize(int max) throws SQLException { delegate.setMaxFieldSize(max); }

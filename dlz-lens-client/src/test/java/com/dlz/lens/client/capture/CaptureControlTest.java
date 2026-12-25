@@ -11,6 +11,9 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * 采集策略与采样测试：覆盖 0 采样不采栈且不产生空基线、同一请求采样一致、定时采集过期后可恢复、请求中途暂停使证据标记为部分、ERROR_SLOW 仅保留有用完整栈、临时策略恢复、已选中请求不被中途改采样率拆分、异步未采样记录不出现、暂停中开始的请求恢复后不能成为完整基线等。
+ */
 class CaptureControlTest {
     @Test void zeroSamplingAvoidsStackAndDoesNotCreateEmptyBaseline() {
         CaptureConfig config = new CaptureConfig();

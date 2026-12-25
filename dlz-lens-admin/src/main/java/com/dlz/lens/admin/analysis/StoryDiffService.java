@@ -2,7 +2,11 @@ package com.dlz.lens.admin.analysis;
 
 import java.util.*;
 
-/** Deterministic lineage and three-layer diff. Similarity proposes lineage but never changes type identity. */
+/**
+ * 确定性谱系与三层差异服务：根据相似度提出谱系（SAME/EVOLVED/SPLIT/MERGED 等），但相似度只用于建议谱系、绝不改变 Type 的精确身份。
+ *
+ * <p>比较维度：行为（规范 token 序列首个差异点）、实现（来源锚点）、指标（耗时/错误率/计数等变化）以及 Finding 新增与解决。</p>
+ */
 public class StoryDiffService {
     private static final double EVOLVED_THRESHOLD = 0.60;
     private static final double METRIC_CHANGE_RATIO = 0.20;

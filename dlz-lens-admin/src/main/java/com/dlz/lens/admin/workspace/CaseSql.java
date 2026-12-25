@@ -5,7 +5,11 @@ import com.dlz.lens.protocol.model.SqlParameter;
 import java.util.List;
 import java.util.regex.Pattern;
 
-/** Dedicated console export. Never execute SQL or interpolate an unknown/masked value. */
+/**
+ * 控制台专用 SQL 导出记录：根据模板与已采集参数重建单条可展示 SQL，但绝不执行 SQL、绝不插值未知或已掩码值。
+ *
+ * <p>安全规则：遇到 [masked]、截断、二进制、NUL、敏感字段名（password/token 等）、数据库方言转义或占位符不匹配时返回 unavailable 原因，而不是猜测结果。</p>
+ */
 public record CaseSql(String sql, String unavailable) {
     private static final Pattern NUMBER = Pattern.compile("[+-]?\\d+(\\.\\d+)?([eE][+-]?\\d+)?");
     private static final Pattern SENSITIVE = Pattern.compile("(?i)\\b(password|passwd|pwd|secret|token|authorization|cookie|session_id|api_key|access_key)\\b");

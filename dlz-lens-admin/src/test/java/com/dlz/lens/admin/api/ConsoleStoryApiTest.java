@@ -20,6 +20,9 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * 控制台故事 REST API 测试：验证目录分页、详情与 doctor 证据接口。
+ */
 class ConsoleStoryApiTest {
     @Test
     void paginatesCatalogAndExposesDetailsAndDoctorEvidence() {

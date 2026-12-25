@@ -3,24 +3,15 @@ package com.dlz.lens.admin.security;
 
 import com.dlz.lens.admin.config.AdminProcessingConfig;
 import com.dlz.lens.admin.feature.SqlParameterBinder;
-import com.dlz.lens.protocol.model.ExecuteType;
-import com.dlz.lens.protocol.model.ExceptionDetail;
-import com.dlz.lens.protocol.model.HttpDetails;
-import com.dlz.lens.protocol.model.SqlParameter;
 import com.dlz.lens.admin.model.SqlRecord;
-import com.dlz.lens.protocol.model.StackFrame;
+import com.dlz.lens.protocol.model.*;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.Locale;
+import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Conservative, dependency-free data policy for every DLZ Lens event source.
- * The default keeps diagnostic shape while removing values.
+ * Admin 侧默认脱敏器：与协议/客户端脱敏策略同源的保守数据清理实现，用于存储前防御性脱敏、派生视图与导出前再清理（URL 凭据/参数值、认证凭据、敏感赋值、异常图与长度/数量上限）。
  */
 public final class DefaultLensSanitizer implements LensSanitizer {
 

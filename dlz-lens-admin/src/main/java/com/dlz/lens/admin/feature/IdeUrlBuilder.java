@@ -4,8 +4,9 @@ import com.dlz.lens.protocol.model.CallerInfo;
 import com.dlz.lens.protocol.model.MapperLocation;
 
 /**
- * IDE 跳转 URL 构建器
- * 支持 IDEA (JetBrains) 和 VS Code 协议
+ * IDE 跳转 URL 构建器：把源码路径/行号或 Mapper XML 位置转换为 IDEA（idea:// 与 protocol 两种）或 VS Code 的跳转链接。
+ *
+ * <p>实现要点：对路径与参数做 URI 编码；原始绝对路径不直接暴露到不可信输出时由上层按隐私策略处理。</p>
  */
 public class IdeUrlBuilder {
 

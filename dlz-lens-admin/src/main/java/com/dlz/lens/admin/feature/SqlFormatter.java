@@ -1,7 +1,7 @@
 package com.dlz.lens.admin.feature;
 
 /**
- * SQL 格式化工具 - 简单的 SQL 美化
+ * SQL 格式化工具：对 SQL 做简单美化（关键字换行缩进）与关键字高亮，用于控制台展示；不改变 SQL 语义。
  */
 public class SqlFormatter {
 

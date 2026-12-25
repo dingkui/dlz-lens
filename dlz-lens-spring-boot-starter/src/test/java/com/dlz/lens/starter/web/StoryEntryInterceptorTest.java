@@ -9,6 +9,9 @@ import org.springframework.web.servlet.HandlerMapping;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+/**
+ * 故事入口拦截器测试：验证记录路由模板与 HandlerMethod 类/方法名。
+ */
 class StoryEntryInterceptorTest {
     @Test
     void capturesRouteTemplateAndHandlerMethod() throws Exception {

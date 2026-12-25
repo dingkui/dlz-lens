@@ -9,6 +9,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * 业务结果回调测试：验证业务失败与 HTTP 状态分离，并支持 Bean 形式与损坏 getter 的容错。
+ */
 class BusinessResultAdviceTest {
     private TraceCompletion capture(Object body, int status) {
         RuntimeTraceContext ctx = new RuntimeTraceContext();

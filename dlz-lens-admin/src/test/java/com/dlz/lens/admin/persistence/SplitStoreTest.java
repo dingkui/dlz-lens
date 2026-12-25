@@ -14,6 +14,9 @@ import java.nio.file.Path;
 import java.util.concurrent.*;
 import static org.assertj.core.api.Assertions.*;
 
+/**
+ * 双库存储测试：验证事务位于命名文件并恢复上下文、紧凑日志无需嵌套快照即可恢复、双库接收恢复字典并核对未完成检查点、跨提交恢复并合并迟到事实、重放、以及全新库对不允许导入旧单库且拒绝缺失/无关文件。
+ */
 class SplitStoreTest {
     @TempDir Path directory;
 

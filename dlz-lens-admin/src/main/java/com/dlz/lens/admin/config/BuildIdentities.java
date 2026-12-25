@@ -2,6 +2,9 @@ package com.dlz.lens.admin.config;
 
 import com.dlz.lens.protocol.model.BuildIdentity;
 
+/**
+ * Admin 侧构建身份探测：从配置版本、包实现版本、系统属性与构建元数据组装 buildId/版本/提交/环境，并提供可信度。
+ */
 public final class BuildIdentities {
     public static BuildIdentity detect(String appName, String configuredVersion) {
         BuildIdentity identity = new BuildIdentity();

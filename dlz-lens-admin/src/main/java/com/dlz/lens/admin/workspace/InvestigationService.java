@@ -1,19 +1,29 @@
 package com.dlz.lens.admin.workspace;
 
-import com.dlz.lens.admin.ingestion.AdminEventProcessor;
-import com.dlz.lens.protocol.model.BuildIdentity;
-import com.dlz.lens.protocol.model.SourceAnchor;
-import com.dlz.lens.admin.model.StoryCompleteness;
 import com.dlz.lens.admin.analysis.StoryFinding;
 import com.dlz.lens.admin.analysis.StoryObservation;
 import com.dlz.lens.admin.analysis.StoryStep;
+import com.dlz.lens.admin.ingestion.AdminEventProcessor;
 import com.dlz.lens.admin.model.RequestTrace;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.dlz.lens.admin.model.StoryCompleteness;
+import com.dlz.lens.protocol.model.BuildIdentity;
+import com.dlz.lens.protocol.model.SourceAnchor;
 import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import java.io.IOException;
 import java.util.*;
 
-/** Compares detached, conservatively redacted observations. This service never produces an acceptance PASS. */
+/**
+ * 调查对比服务：比较分离的（已保存/现场捕获）、保守脱敏的观测，用于“修改前后”排查。
+ *
+ * <p>设计要点：</p>
+ * <ul>
+ * <li>严格校验可比性：方法/路由/应用/标签/场景/环境需显式匹配，同一请求实例不能自比；</li>
+ * <li>状态区分 INCOMPLETE（证据不完整）、OBSERVATION_ONLY（仅观测）、NOT_COMPARABLE（不可比）；</li>
+ * <li>报告只陈述观测差异与可能原因，永不输出验收 PASS；观测不足以证明修复。</li>
+ * </ul>
+ */
 public class InvestigationService {
     private final AdminEventProcessor collector;
     private final SavedStoryStore savedStories;
@@ -41,6 +51,9 @@ public class InvestigationService {
         return compare(before, after);
     }
 
+/**
+ * 比较两份保存/捕获的观测：校验可比性（方法/路由/应用/标签/场景/环境，禁止同一实例），编译双方故事并给出观测差异与差异说明；不输出验收 PASS。
+ */
     public Map<String, Object> compare(SavedStory before, SavedStory after) {
         RequestTrace left = before.getInstance(), right = after.getInstance();
         StoryObservation a = compile(before), b = compile(after);

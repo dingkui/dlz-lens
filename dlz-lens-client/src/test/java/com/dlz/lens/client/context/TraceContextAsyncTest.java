@@ -14,7 +14,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * 异步线程 Trace 透传单元测试：capture / replay / wrap。
+ * 追踪上下文异步传播测试：验证 wrap(Runnable/Callable) 将 traceId 传播到异步线程、replay 恢复快照字段、无上下文返回原任务、执行后解除绑定、恢复工作线程已有上下文、并行异步分支共享同一序号生成器。
  */
 class TraceContextAsyncTest {
 

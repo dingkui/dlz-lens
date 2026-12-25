@@ -1,15 +1,18 @@
 package com.dlz.lens.admin.analysis;
 
+import com.dlz.lens.protocol.model.SourceAnchorSet;
 import lombok.Getter;
 import lombok.Setter;
-
-import com.dlz.lens.protocol.model.SourceAnchorSet;
 
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Exact deterministic behavior variant under one StoryFamily. */
+/**
+ * Story 家族下的精确确定性行为变体：由规范 token 序列、变体/路径哈希、结果类型、规范步骤、来源锚点与观测计数组成。
+ *
+ * <p>同一 Type 代表完全相同的行为路径；计数与耗时只作为统计信息。</p>
+ */
 @Getter
 public class StoryType implements Serializable {
     private static final long serialVersionUID = 1L;

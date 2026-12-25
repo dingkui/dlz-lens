@@ -7,6 +7,9 @@ import org.junit.jupiter.api.Test;
 import java.util.concurrent.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+/**
+ * 存储完成与并发测试：验证远程丢失证据在消费端创建同一 Trace 时仍被保留，以及跨线程并发完成。
+ */
 class StorageCompletionConcurrencyTest {
     @Test
     void retainsRemoteLossEvidenceWhileConsumerCreatesTheSameTrace() throws Exception {

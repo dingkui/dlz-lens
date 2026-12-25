@@ -12,6 +12,9 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * 默认脱敏器测试：验证默认移除秘密值、非 SQL 来源只保留诊断形状、异常图保留 cause/suppressed/栈帧但脱敏值、环与超长异常链有界、HTTP 元数据不包含认证/Cookie/URL 凭据、引号包裹的凭据赋值与 Bearer 消息被清理、独立认证方案和仅用户名 URL 凭据被清理。
+ */
 class DefaultLensSanitizerTest {
 
     @Test

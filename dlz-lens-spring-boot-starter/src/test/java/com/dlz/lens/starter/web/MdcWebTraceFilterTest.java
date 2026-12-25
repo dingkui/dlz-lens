@@ -10,6 +10,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
+/**
+ * 轻量 MDC 过滤器测试：验证合法 traceId 绑定到 MDC 并在请求后清理、非法入站 traceId 被替换。
+ */
 class MdcWebTraceFilterTest {
 
     @Test

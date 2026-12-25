@@ -11,6 +11,9 @@ import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Story 编译器测试：验证动态值与异步调度不影响 Story Type、构建版本只增修订不改类型身份、不完整故事不成为基线、异步分叉位置参与因果身份、N+1 阈值可配且日志参数不进入身份、跨中间步骤统计同一查询、列表过滤组合成为查询变体而非新 Story Type、不同 JOIN 仍是不同类型、路由变量名不拆分 Family、重复多步骤循环不拆分类型、被捕获事件失败仍改变故事类型。
+ */
 class StoryCompilerTest {
 
     @Test

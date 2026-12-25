@@ -1,26 +1,35 @@
 package com.dlz.lens.admin.api;
 
+import com.dlz.lens.admin.analysis.*;
 import com.dlz.lens.admin.config.LensAdminProperties;
+import com.dlz.lens.admin.ingestion.AdminEventProcessor;
+import com.dlz.lens.admin.model.RequestTrace;
 import com.dlz.lens.admin.security.ConsoleAccessControl;
 import com.dlz.lens.admin.workspace.*;
-import com.dlz.lens.admin.ingestion.AdminEventProcessor;
 import com.dlz.lens.protocol.model.BuildIdentity;
-import com.dlz.lens.admin.model.RequestTrace;
-import com.dlz.lens.admin.analysis.*;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.http.*;
-import org.springframework.web.bind.annotation.*;
-import jakarta.servlet.http.HttpSession;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Paths;
-import java.util.*;
-import java.util.stream.Collectors;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
-/** Request investigation and portable evidence, protected by the existing Console session policy. */
+/**
+ * 故事工作区 REST 控制器：提供请求证据搜索、保存/导入/读取/删除故事、捕获现场、验收及导出目录等接口。
+ *
+ * <p>出入参均做隐私与长度控制；参数非法、JSON 无效、状态冲突、存储不可用和未认证分别返回对应 HTTP 状态。</p>
+ */
 @RestController
 @RequestMapping("${dlz.lens.path:/lens}/api")
 public class StoryWorkspaceController {

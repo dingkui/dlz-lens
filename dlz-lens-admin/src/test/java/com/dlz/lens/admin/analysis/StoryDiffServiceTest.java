@@ -11,6 +11,9 @@ import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Story 差异服务测试：验证实现变化与行为变化分离、同类型计数/发现/来源变化可被报告、差异定位使用所选构建来源而非首次观测、以及步骤来源锚点比较。
+ */
 class StoryDiffServiceTest {
     @Test
     void separatesImplementationAndBehaviorChanges() {

@@ -14,6 +14,9 @@ import java.util.HashMap;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * 控制台安全测试：验证无凭据默认失败关闭（除非显式本地模式）、保护 API 并添加安全响应头、认证会话可访问受保护 API、即使已认证也拒绝跨站变更、仅专用 Agent 令牌可接收数据、WebSocket 握手需要已认证会话、上下文路径不能绕过认证或跨站变更保护。
+ */
 class ConsoleSecurityTest {
 
     @Test

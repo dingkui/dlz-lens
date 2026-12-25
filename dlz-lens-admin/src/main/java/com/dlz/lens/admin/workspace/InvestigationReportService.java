@@ -1,15 +1,18 @@
 package com.dlz.lens.admin.workspace;
 
-import com.dlz.lens.protocol.model.SourceAnchor;
 import com.dlz.lens.admin.analysis.FindingKind;
 import com.dlz.lens.admin.analysis.StoryFinding;
 import com.dlz.lens.admin.analysis.StoryObservation;
 import com.dlz.lens.admin.model.RequestTrace;
+import com.dlz.lens.protocol.model.SourceAnchor;
+
 import java.io.IOException;
 import java.time.Instant;
 import java.util.*;
 
-/** Readable issue material built only from the same conservative saved snapshots used by comparison. */
+/**
+ * 可读问题报告服务：只基于与对比相同、保守脱敏的已保存快照生成调查材料；支持报告、预览与 Markdown 渲染（请求摘要、发现、建议、来源与差异说明）。
+ */
 public class InvestigationReportService {
     private final InvestigationService investigation;
     public InvestigationReportService(InvestigationService investigation) { this.investigation = investigation; }

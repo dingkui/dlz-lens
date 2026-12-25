@@ -2,20 +2,35 @@ package com.dlz.lens.admin.ingestion;
 
 import com.dlz.lens.admin.config.LensAdminProperties;
 import com.dlz.lens.protocol.model.EventRecord;
-import com.dlz.lens.protocol.transport.*;
-import com.fasterxml.jackson.databind.*;
+import com.dlz.lens.protocol.transport.EventAcknowledgement;
+import com.dlz.lens.protocol.transport.EventBatch;
+import com.dlz.lens.protocol.transport.TraceCompletion;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
-import java.io.*;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.*;
-import java.nio.channels.FileChannel;
-import java.util.*;
-import java.util.concurrent.*;
-import java.util.zip.GZIPInputStream;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.context.request.async.DeferredResult;
 
-/** Bounded decoding, dictionary preparation and a single transactional journal writer. */
+import java.io.*;
+import java.nio.channels.FileChannel;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.concurrent.*;
+import java.util.zip.GZIPInputStream;
+
+/**
+ * 高性能接收管线：有界解码、字典准备与单一事务日志写入器。
+ *
+ * <p>实现要点：使用独立 compute 线程池做解析/脱敏、单线程 writer 顺序写日志，并通过 Semaphore 严格限制内存字节、输入/输出队列、并发读文件与写队列数量；HTTP 请求使用 DeferredResult 异步等待结果；支持把文件接收内容落到 inbox 目录并定时重放，异常仅记录告警不中断服务。</p>
+ */
+@Slf4j
 final class FastIngestion implements AutoCloseable {
     static final int LIMIT = 10 * 1024 * 1024;
     private static final ObjectMapper JSON = new ObjectMapper()
@@ -251,13 +266,13 @@ final class FastIngestion implements AutoCloseable {
                 }
                 catch(IOException|IllegalArgumentException bad){
                     Files.move(file,file.resolveSibling(file.getFileName()+".bad"));
-                    org.slf4j.LoggerFactory.getLogger(getClass()).warn("Invalid Lens upload isolated: {}",file.getFileName());
+                    log.warn("Invalid Lens upload isolated: {}",file.getFileName());
                     continue;
                 }
                 if(complete)Files.deleteIfExists(file);
             }
         }catch(InterruptedException stop){Thread.currentThread().interrupt();}
-        catch(Exception failure){org.slf4j.LoggerFactory.getLogger(getClass()).warn("Lens replay failed: {}",failure.getClass().getSimpleName());}
+        catch(Exception failure){log.warn("Lens replay failed: {}",failure.getClass().getSimpleName());}
     }
 
     public void close(){

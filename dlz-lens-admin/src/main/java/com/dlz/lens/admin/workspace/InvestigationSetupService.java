@@ -1,15 +1,17 @@
 package com.dlz.lens.admin.workspace;
-import com.dlz.lens.admin.ingestion.EventIngestionService;
-
 
 import com.dlz.lens.admin.config.LensAdminProperties;
 import com.dlz.lens.admin.ingestion.AdminEventProcessor;
-import com.dlz.lens.admin.model.SqlRecord;
+import com.dlz.lens.admin.ingestion.EventIngestionService;
 import com.dlz.lens.admin.model.RequestTrace;
+import com.dlz.lens.admin.model.SqlRecord;
 import org.springframework.beans.factory.ListableBeanFactory;
+
 import java.util.*;
 
-/** Admin observations and client installation reports are independent sources of evidence. */
+/**
+ * 调查准备检查服务：Admin 侧观测与客户端安装报告是两个独立证据源；分别描述当前配置/能力并检查采集是否具备条件，提示遗漏项。
+ */
 public class InvestigationSetupService {
     private final AdminEventProcessor collector;
     private final LensAdminProperties properties;

@@ -1,5 +1,7 @@
 package com.dlz.lens.starter.config;
 
+import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.env.EnvironmentPostProcessor;
 import org.springframework.core.Ordered;
@@ -11,7 +13,16 @@ import java.net.URI;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Adds low-priority conveniences after Boot has loaded application configuration. */
+/**
+ * Spring 环境后处理器（通过 spring.factories 发现）：在应用配置加载后追加低优先级便利默认值。
+ *
+ * <p>规则：</p>
+ * <ul>
+ * <li>若配置了 server-url 且未显式关闭，校验并规范化端点；非法 URL 直接以最高优先级设置 {@code dlz.lens.enabled=false} 并告警（不回显可能含凭据的原值），保证业务启动继续；</li>
+ * <li>缺失时以最低优先级补充 {@code dlz.lens.enabled=true}、app-name（取 spring.application.name）、build-version（取 info.build.version 或 META-INF/build-info.properties）。</li>
+ * </ul>
+ */
+@Slf4j
 public final class LensEnvironmentPostProcessor implements EnvironmentPostProcessor, Ordered {
     private static final String PREFIX = "dlz.lens.";
     @Override public int getOrder() { return Ordered.LOWEST_PRECEDENCE; }
@@ -21,8 +32,7 @@ public final class LensEnvironmentPostProcessor implements EnvironmentPostProces
         if (text(url) && !"false".equalsIgnoreCase(env.getProperty(PREFIX + "enabled"))) {
             try { endpoint(url); }
             catch (IllegalArgumentException invalid) {
-                org.slf4j.LoggerFactory.getLogger(LensEnvironmentPostProcessor.class)
-                        .warn("[dlz-lens] invalid server-url; capture disabled, business startup continues");
+                log.warn("[dlz-lens] invalid server-url; capture disabled, business startup continues");
                 Map<String, Object> disabled = new LinkedHashMap<>();
                 disabled.put(PREFIX + "enabled", false);
                 env.getPropertySources().addFirst(new MapPropertySource("dlzLensInvalidConfiguration", disabled));

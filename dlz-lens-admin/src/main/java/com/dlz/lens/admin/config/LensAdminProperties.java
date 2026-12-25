@@ -5,7 +5,11 @@ import lombok.Setter;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
-/** Admin-only server, analysis, retention and access settings. */
+/**
+ * Admin 服务端专属配置：服务地址与端口、接收令牌/控制台访问认证、数据保留与清理、性能模式、故事目录与 MCP 等开关。
+ *
+ * <p>提供派生判断：{@code isPerformanceEnabled()} 与 {@code isAuthEnabled()}（认证是否实际生效）。</p>
+ */
 @ConfigurationProperties(prefix = "dlz.lens")
 public class LensAdminProperties {
 

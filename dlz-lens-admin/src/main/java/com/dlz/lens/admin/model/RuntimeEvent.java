@@ -1,14 +1,16 @@
 package com.dlz.lens.admin.model;
 
+import com.dlz.lens.protocol.model.SourceAnchorSet;
 import lombok.Getter;
 import lombok.Setter;
 
-import com.dlz.lens.protocol.model.SourceAnchorSet;
 import java.io.Serializable;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Stable Event V2 view adapted from the legacy SqlRecord model. */
+/**
+ * 稳定的 Event V2 查询视图：由旧 {@link SqlRecord} 适配而来，对外（REST/MCP/导出）提供结构化字段（事件 ID、链路标识、耗时、类型/操作/目标、来源锚点与属性 Map），SCHEMA_VERSION=2。
+ */
 @Getter
 @Setter
 public class RuntimeEvent implements Serializable {

@@ -1,13 +1,9 @@
 package com.dlz.lens.admin.model;
 
+import com.dlz.lens.protocol.model.ExceptionDetail;
+import com.dlz.lens.protocol.model.TriggerType;
 import lombok.Getter;
 import lombok.Setter;
-
-import com.dlz.lens.protocol.model.TriggerType;
-
-import com.dlz.lens.admin.model.SqlRecord;
-import com.dlz.lens.protocol.model.ExceptionDetail;
-import com.dlz.lens.admin.model.StoryCompleteness;
 
 import java.io.Serializable;
 import java.util.ArrayList;
@@ -15,8 +11,9 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * 请求级追踪聚合 - 一个请求的所有 IO 操作
- * 用于"请求故事回放"
+ * 请求级追踪聚合：聚合一次请求的所有 IO 操作，用于“请求故事回放”。
+ *
+ * <p>维护事件列表、起始/结束时间、HTTP 状态、错误、场景标签、完整性与丢弃/超时计数；提供事件去重/修复、完成与基线资格判断（仅完整且未被丢弃/超时的故事可成为基线）。</p>
  */
 public class RequestTrace implements Serializable {
     @Getter @Setter private String observedFamilyId;

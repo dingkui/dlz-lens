@@ -8,6 +8,9 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Path;
 import java.nio.charset.StandardCharsets;
 import static org.junit.jupiter.api.Assertions.*;
+/**
+ * 保存故事存储测试：验证保存分离且脱敏的证据并在进程重启后可重开、导入时重新应用策略且 HTML 导出不能执行证据文本（防 XSS）。
+ */
 class SavedStoryStoreTest {
     @TempDir Path directory;
     @Test void savesDetachedSanitizedEvidenceAndReopensAfterProcessRestart() throws Exception {

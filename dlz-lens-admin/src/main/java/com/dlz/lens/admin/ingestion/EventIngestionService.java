@@ -1,20 +1,33 @@
 package com.dlz.lens.admin.ingestion;
 
-import lombok.Getter;
-
 import com.dlz.lens.admin.model.SqlRecord;
 import com.dlz.lens.admin.persistence.EvidenceDatabase;
 import com.dlz.lens.admin.persistence.SplitJournal;
 import com.dlz.lens.admin.workspace.ClientStatusStore;
 import com.dlz.lens.protocol.model.EventRecord;
-import com.dlz.lens.protocol.transport.*;
+import com.dlz.lens.protocol.transport.EventAcknowledgement;
+import com.dlz.lens.protocol.transport.EventBatch;
+import com.dlz.lens.protocol.transport.TraceCompletion;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.Getter;
+import lombok.extern.slf4j.Slf4j;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.*;
 
-/** Confirms durable facts independently of index/analysis success. */
+/**
+ * 事件接收服务：负责接收批次的持久化与确认，确认独立于索引/分析是否成功。
+ *
+ * <p>设计思路：</p>
+ * <ul>
+ * <li>先校验协议版本、身份字段、事件/完成 ID、批次计数与内容指纹，重复批次按内容一致性幂等处理；</li>
+ * <li>在明细库同一事务内持久化事件、回执与处理任务，事务提交后才返回持久确认（durable=true）；</li>
+ * <li>索引投影、故事分析与保留清理由后台线程/任务异步执行，未完成任务可在重启后继续；</li>
+ * <li>维护心跳/诊断信息与保留策略（批次、回执、字典裁剪）。</li>
+ * </ul>
+ */
+@Slf4j
 public final class EventIngestionService {
     private final AdminEventProcessor collector;
     private final boolean compact;
@@ -150,7 +163,7 @@ public final class EventIngestionService {
                     process(key, batch);
                 }
             }
-            org.slf4j.LoggerFactory.getLogger(EventIngestionService.class).info(
+            log.info(
                     "Lens journal recovery: {} retained, {} skipped, {} replayed, {} pending",
                     documents.size(), skipped, documents.size() - skipped, pendingCount);
 
@@ -167,6 +180,9 @@ public final class EventIngestionService {
         return result;
     }
 
+/**
+ * 接收并验证一个上报批次：身份/版本/计数/指纹校验通过后持久化并返回确认；失败时返回拒绝计数或抛出可映射的接收异常。确认只代表持久化成功，不保证索引分析已完成。
+ */
     public EventAcknowledgement accept(EventBatch batch) {
         try { return acceptPrepared(batch, compact ? PackedBatch.prepare(batch,split()) : null); }
         catch (java.io.IOException e) { throw new IllegalStateException(e); }

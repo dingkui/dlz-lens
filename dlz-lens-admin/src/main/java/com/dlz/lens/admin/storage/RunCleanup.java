@@ -3,7 +3,11 @@ package com.dlz.lens.admin.storage;
 import com.dlz.lens.admin.model.RequestTrace;
 import java.util.*;
 
-/** One cleanup scope, shared by the journal, query indexes and story catalog. */
+/**
+ * 统一清理作用域：供日志、查询索引与故事目录共享的一次清理批次。
+ *
+ * <p>通过 run 关联清理范围，按样本与上限控制删除/保留数量，并记录清理计数与采样信息。</p>
+ */
 public final class RunCleanup {
     public final String app;
     public final boolean deleteEntries;

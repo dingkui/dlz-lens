@@ -1,14 +1,16 @@
 package com.dlz.lens.admin.analysis;
 
+import com.dlz.lens.protocol.model.SourceAnchorSet;
 import lombok.Getter;
 import lombok.Setter;
 
-import com.dlz.lens.protocol.model.SourceAnchorSet;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 
-/** One explainable lineage/diff result. */
+/**
+ * 单条可解释的谱系/差异结果：包含谱系类型、前后 StoryType、相似度、首个差异位置及对应 token、行为/实现/指标是否变化、前后耗时与错误率、前后来源锚点、指标变化列表、新增/解决的 Finding 列表。用于展示“为什么认为这两个版本有变化”。
+ */
 @Getter
 public class StoryChange implements Serializable {
     private static final long serialVersionUID = 1L;
