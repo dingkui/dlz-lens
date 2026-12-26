@@ -40,13 +40,14 @@ public class InvestigationService {
     }
 
     public Map<String, Object> compare(Map<String, String> request) throws IOException {
-        if (request == null || !hasText(request.get("beforeSavedId")))
-            throw new IllegalArgumentException("beforeSavedId is required");
+        if (request == null || hasText(request.get("beforeSavedId")) == hasText(request.get("beforeStoryInstanceId")))
+            throw new IllegalArgumentException("Provide exactly one of beforeSavedId or beforeStoryInstanceId");
         boolean savedAfter = hasText(request.get("afterSavedId"));
         boolean liveAfter = hasText(request.get("afterStoryInstanceId"));
         if (savedAfter == liveAfter)
             throw new IllegalArgumentException("Provide exactly one of afterSavedId or afterStoryInstanceId");
-        SavedStory before = saved(request.get("beforeSavedId"));
+        SavedStory before = hasText(request.get("beforeSavedId")) ? saved(request.get("beforeSavedId"))
+                : live(request.get("beforeStoryInstanceId"));
         SavedStory after = savedAfter ? saved(request.get("afterSavedId")) : live(request.get("afterStoryInstanceId"));
         return compare(before, after);
     }
@@ -104,7 +105,7 @@ public class InvestigationService {
     /** Export policy creates a detached snapshot without retaining a new saved item. */
     public SavedStory live(String id) throws IOException {
         if (id.length() > 256) throw new IllegalArgumentException("Invalid request instance id");
-        RequestTrace trace = collector.getStorage().getTrace(id);
+        RequestTrace trace = Workbench.exact(collector,id);
         if (trace == null) throw new EvidenceNotFoundException();
         SavedStory source = new SavedStory(); source.setInstance(trace);
         source.setBuild(TraceEvidenceSupport.buildFor(trace, collector.getStoryEngine().getBuildIdentity()));

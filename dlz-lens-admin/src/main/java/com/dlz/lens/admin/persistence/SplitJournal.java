@@ -45,8 +45,11 @@ public final class SplitJournal implements AutoCloseable {
     private final int warmLimit;
 
     SplitJournal(LensAdminProperties.StorageProperties config) throws IOException {
+        this(config, 2000);
+    }
+    SplitJournal(LensAdminProperties.StorageProperties config,int maxTraces) throws IOException {
         var settings=config.getEvents();
-        warmLimit=config.getMaxTraces()==null?500:config.getMaxTraces();
+        warmLimit=config.getMaxTraces()==null?maxTraces:config.getMaxTraces();
         retention=settings.getRetentionDays()*86400000L;
         capacity=settings.capacity();
         pair=new LensStorePair(Path.of(config.getMain().getPath()),Path.of(settings.getPath()),settings.getReaderThreads());
@@ -307,14 +310,24 @@ public final class SplitJournal implements AutoCloseable {
                 insert into cleanup_scope select r.id from lens_ingest_receipt r join lens_batch_work w on w.batch_id=r.id
                 where w.done=1 and (? is null or json_extract(r.header,'$.buildIdentity.appName')=?)
                 """,plan.app,plan.app);
+            if(plan.selective()) {
+                // All unselected executions, including unfinished ones in a shared batch, must survive.
+                var selected=cases.entrySet().stream().filter(e->plan.remove(e.getValue().app,e.getValue().id))
+                        .map(Map.Entry::getKey).toList();
+                j.execute("create temp table if not exists cleanup_selected(id integer primary key)");
+                j.update("delete from cleanup_selected");
+                if(!selected.isEmpty()) j.batchUpdate("insert into cleanup_selected values(?)",selected,500,(p,id)->p.setLong(1,id));
+                j.update("insert or ignore into cleanup_keep select distinct execution_id from lens_fact where execution_id is not null and execution_id not in cleanup_selected");
+                j.update("delete from cleanup_scope where id not in (select batch_id from lens_fact where execution_id in cleanup_selected)");
+            }
             j.update("""
                 insert or ignore into lens_cleanup_removed select 1,execution_id from lens_fact
                 where batch_id in cleanup_scope and execution_id is not null and execution_id not in cleanup_keep
                 """);
             j.update("""
                 delete from lens_fact where batch_id in cleanup_scope
-                and (execution_id is null or execution_id not in cleanup_keep)
-                """);
+                and ((execution_id is null and ?=0) or (execution_id is not null and execution_id not in cleanup_keep))
+                """,plan.selective()?1:0);
             // Removing the last reference releases its dictionary payload via lens_release_dict.
             String refs = String.join(",",PackedBatch.dictionaryFields().stream()
                     .map(field -> "json_extract(f.payload,'$."+field+"')").toList());

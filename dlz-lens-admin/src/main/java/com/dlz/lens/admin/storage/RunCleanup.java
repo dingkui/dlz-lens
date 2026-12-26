@@ -9,6 +9,11 @@ import java.util.*;
  * <p>通过 run 关联清理范围，按样本与上限控制删除/保留数量，并记录清理计数与采样信息。</p>
  */
 public final class RunCleanup {
+    private Set<String> selected;
+    private Set<String> protectedIds=Set.of();
+    public boolean selective(){return selected!=null;}
+    public RunCleanup select(Set<String> ids){selected=Set.copyOf(ids);return this;}
+    public RunCleanup protect(Set<String> ids){protectedIds=Set.copyOf(ids);return this;}
     public final String app;
     public final boolean deleteEntries;
     private record Sample(String app, String id, long start) {}
@@ -42,6 +47,8 @@ public final class RunCleanup {
     }
 
     public boolean remove(String name, String id) {
+        if(id!=null && protectedIds.contains(id)) return false;
+        if(selected!=null) return includes(name) && id!=null && selected.contains(id);
         return includes(name) && (id == null || !retained.getOrDefault(name, Collections.emptySet()).contains(id));
     }
 

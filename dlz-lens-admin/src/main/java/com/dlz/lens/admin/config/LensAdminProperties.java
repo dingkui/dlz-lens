@@ -32,9 +32,13 @@ public class LensAdminProperties {
     @Getter @Setter private String[] allowedOrigins = new String[0];
     @Getter @Setter private boolean websocketEnabled = true;
     @Getter @Setter private int maxRecords = 1000;
-    @Getter @Setter private int maxTraces = 500;
+    @Getter @Setter private int maxTraces = 2000;
 
     @Getter @Setter private int nPlusOneThreshold = 4;
+    @Getter @Setter private long slowRequestThresholdMs = 1500;
+    private final com.dlz.lens.admin.security.ConsoleSettings settings = new com.dlz.lens.admin.security.ConsoleSettings();
+    public com.dlz.lens.admin.security.ConsoleSettings settings(){return settings;}
+    @Getter @Setter private boolean managedPassword = false;
     @Getter @Setter private long slowSqlThresholdMs = 1000;
     @Getter @Setter private long largeTxDurationMs = 2000;
     @Getter @Setter private int largeTxStatementCount = 20;

@@ -342,6 +342,20 @@ public class InMemoryStorage {
         trace.complete(endTime, totalCostMs, httpStatus, errorType, errorMessage);
     }
 
+    /** On unpinning a case that aged out, release its snapshot back into the bounded window. */
+    public synchronized void releaseFavorite(RequestTrace snapshot) {
+        String id=snapshot.getStoryInstanceId();
+        if(traces.containsKey(id)) return;
+        synchronized(traceOrder) {
+            if(traceOrder.size()>=maxTraces) {
+                String oldest=traceOrder.removeLast();
+                sqlPatternCounts.remove(oldest);
+                traces.remove(oldest);
+            }
+            traces.put(id,snapshot);
+            traceOrder.addLast(id);
+        }
+    }
     private synchronized RequestTrace getOrCreateTrace(String traceId) {
         RequestTrace trace = traces.get(traceId);
         if (trace != null) return trace;

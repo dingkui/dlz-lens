@@ -52,7 +52,7 @@ public class BusinessRouteService {
     private void copyAnchors(SourceAnchorSet target, SourceAnchorSet source) {
         if (source != null) for (SourceAnchor anchor : source.getAnchors()) target.add(anchor);
     }
-    private List<String> tables(String sql) {
+    public static List<String> tables(String sql) {
         Set<String> result = new LinkedHashSet<>(); Matcher matcher = TABLE.matcher(sql);
         while (matcher.find()) result.add(matcher.group(1).replaceAll("[`\\\"\\[\\]]", "")); return new ArrayList<>(result);
     }

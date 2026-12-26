@@ -9,6 +9,15 @@ import lombok.Setter;
 @Getter
 @Setter
 public class TraceSearchQuery {
+    private String storyInstanceId;
+    private String storyId;
+    private String issueKey;
+    private String tableKey;
+    private String tableName;
+    private String dataSource;
+    private String operation;
+    private boolean favoriteOnly;
+    private Long sinceWatermark;
     private String storyTypeId;
     private String instanceId;
     private String entryId;

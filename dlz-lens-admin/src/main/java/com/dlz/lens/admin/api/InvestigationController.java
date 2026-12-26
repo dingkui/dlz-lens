@@ -57,13 +57,14 @@ public class InvestigationController {
     }
 
     @GetMapping("/case-sql")
-    public ResponseEntity<?> sql(@RequestParam String storyInstanceId, HttpSession session) {
+    public ResponseEntity<?> sql(@RequestParam String storyInstanceId, @RequestParam(required=false) String digestId,HttpSession session) {
         if (!access.isAuthenticated(session)) return unauthorized();
-        var trace=collector.getStorage().getTrace(storyInstanceId);
+        var trace=com.dlz.lens.admin.workspace.Workbench.exact(collector,storyInstanceId);
         if (trace==null) return missing();
         synchronized (trace) {
             var rows=trace.getRecords().stream()
                     .filter(r->r.getType()!=null && r.getType().isSql())
+                    .filter(r->com.dlz.lens.admin.workspace.Workbench.matchesDigest(trace,r,digestId))
                     .map(r->Map.of("eventId", r.getId(), "dataSource", java.util.Objects.toString(r.getDataSourceName(),""),
                             "statement",com.dlz.lens.admin.workspace.CaseSql.retained(r)))
                     .toList();

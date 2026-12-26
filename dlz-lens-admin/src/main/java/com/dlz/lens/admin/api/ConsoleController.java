@@ -87,11 +87,13 @@ public class ConsoleController {
                                                      HttpServletRequest request) {
         String user = body.getOrDefault("username", "");
         String pass = body.getOrDefault("password", "");
+        synchronized(properties.settings()) {
         if (accessControl.credentialsMatch(user, pass)) {
             HttpSession session = request.getSession(true);
             request.changeSessionId();
             accessControl.markAuthenticated(session);
             return ResponseEntity.ok(Collections.singletonMap("ok", true));
+        }
         }
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Collections.singletonMap("error", "用户名或密码错误"));
     }
@@ -102,6 +104,9 @@ public class ConsoleController {
         result.put("authRequired", properties.isAuthEnabled());
         result.put("authenticated", accessControl.isAuthenticated(session));
         result.put("insecureLocalMode", properties.isInsecureLocalMode());
+        if(accessControl.isAuthenticated(session) && properties.isAuthEnabled()) {
+            result.put("username",properties.getUsername()); result.put("canChangePassword",properties.isManagedPassword());
+        }
         return result;
     }
 
@@ -314,6 +319,7 @@ public class ConsoleController {
         if (!isAuthenticated(session)) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         try {
             var result = new EvidenceQueryService(collector).get(storyInstanceId);
+            if(collector.getWorkbench()!=null) collector.getWorkbench().describe((RequestTrace)result.get("instance"),result);
             if (!includeSql) return ResponseEntity.ok(result);
             // The authenticated timeline opts in. Keep values out of regular events, saved stories and MCP.
             RequestTrace trace = (RequestTrace) result.get("instance");
@@ -389,6 +395,17 @@ public class ConsoleController {
             @RequestParam(required = false) String operation,
             @RequestParam Map<String,String> params, HttpSession session) {
         if (!isAuthenticated(session)) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        if(collector!=null && collector.getWorkbench()!=null && (params.containsKey("from") || params.containsKey("to") ||
+                params.containsKey("workbench") || params.containsKey("dataSource"))) {
+            var query=new com.dlz.lens.admin.workspace.TraceSearchQuery();
+            query.setAppName(params.get("appName"));query.setBuildId(params.get("buildId"));
+            query.setInstanceId(params.get("instanceId"));query.setOperation(operation);query.setDataSource(params.get("dataSource"));
+            try {
+                if(params.containsKey("from")) query.setFrom(Long.valueOf(params.get("from")));
+                if(params.containsKey("to")) query.setTo(Long.valueOf(params.get("to")));
+                return ResponseEntity.ok(collector.getWorkbench().aggregates(query,false,sort,limit));
+            } catch(IllegalArgumentException invalid){return ResponseEntity.badRequest().build();}
+        }
         Source scope = Source.of(params);
         List<SqlDigestStat> stats = scope.matches(null,null,null) ? storage.getDigestStats(limit, sort)
                 : storage.getDigestStats(limit, sort, scope::matches);
@@ -424,6 +441,9 @@ public class ConsoleController {
         config.put("storyEnabled", properties.isStoryEnabled());
         config.put("storyPersistenceEnabled", properties.isStoryPersistenceEnabled());
         config.put("buildVersion", properties.getBuildVersion());
+        config.put("slowRequestThresholdMs",properties.getSlowRequestThresholdMs());
+        config.put("maxExecutions",500);config.put("updateSourceConfigured",false);
+        config.put("persistent",properties.getStorage().isEnabled());
         return ResponseEntity.ok(config);
     }
 }

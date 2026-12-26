@@ -1,6 +1,6 @@
 # Boot 3 演示项目
 
-这是一个普通业务应用：Lens 依赖只有 `dlz-lens-spring-boot3-starter:0.9.1`，不引入 Console、Admin、dlz-db 或 SQLite。业务的 Web、JDBC、H2 由应用自己提供。采集数据推送到同一个独立 `dlz-lens-admin`。
+这是一个普通业务应用：Lens 依赖只有 `dlz-lens-spring-boot3-starter:0.9.2`，不引入 Console、Admin、dlz-db 或 SQLite。业务的 Web、JDBC、H2 由应用自己提供。采集数据推送到同一个独立 `dlz-lens-admin`。
 
 运行需要 Java 17+。默认业务端口 8085；H2 业务库在内存中，重启重新初始化。最终证据由 Admin 保存，`target/data/boot3-spool` 仅缓存尚未送达的批次。
 
@@ -17,7 +17,7 @@ PowerShell 中配置业务进程并启动：
 ```powershell
 $env:DLZ_LENS_TOKEN = 'dlz2026'
 $env:DLZ_LENS_SERVER_URL = 'http://127.0.0.1:8090'
-java -jar test/demos/remote-spring-boot3-demo/target/remote-spring-boot3-demo-0.9.1.jar
+java -jar test/demos/remote-spring-boot3-demo/target/remote-spring-boot3-demo-0.9.2.jar
 ```
 
 `DLZ_LENS_SERVER_URL` 可省略以使用默认同机地址；跨主机时改为实际 Admin 的根地址。`DLZ_LENS_TOKEN` 必填，客户端不使用 Admin 的浏览器账号密码。

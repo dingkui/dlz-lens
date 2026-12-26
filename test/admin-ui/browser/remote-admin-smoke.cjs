@@ -12,7 +12,8 @@ module.exports = async ({ adminBase, password, clients, output }) => {
         if (response.status() >= 400 && !response.url().endsWith('/favicon.ico')) failures.push(response.status() + ' ' + response.url());
     });
     try {
-        await page.goto(adminBase + '/lens/');
+        await require('./workbench-smoke.cjs')(page, adminBase, password, clients, output);
+        await page.goto(adminBase + '/lens/index.html');
         await page.locator('#loginMask.show').waitFor();
         await page.locator('#loginUser').fill('lens');
         await page.locator('#loginPass').fill(password);

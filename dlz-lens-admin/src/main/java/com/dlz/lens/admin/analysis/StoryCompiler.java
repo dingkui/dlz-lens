@@ -154,6 +154,11 @@ public class StoryCompiler {
         return graph;
     }
 
+    /** Every occurrence in a folded block maps to the canonical step in this story. */
+    public Map<String,String> eventSteps(List<SqlRecord> records) {
+        return compileGraph(records).eventSteps;
+    }
+
     private List<SqlRecord> orderedLaneRecords(List<SqlRecord> records) {
         Map<String, SqlRecord> byId = new HashMap<>();
         for (SqlRecord record : records) byId.put(record.getId(), record);
@@ -243,6 +248,8 @@ public class StoryCompiler {
         for (int i = 0; i < lane.steps.size(); i++) {
             StoryStep step = lane.steps.get(i).toStoryStep("main:" + i, "main", Collections.singletonList(parent));
             add(graph, step);
+            for (SqlRecord record : lane.steps.get(i).records)
+                if (record.getId() != null) graph.eventSteps.put(record.getId(), step.getStepId());
             parent = step.getStepId();
         }
     }
@@ -266,6 +273,8 @@ public class StoryCompiler {
             StoryStep step = lane.steps.get(i).toStoryStep(stableLane + ":" + i, stableLane,
                     Collections.singletonList(parent));
             add(graph, step);
+            for (SqlRecord record : lane.steps.get(i).records)
+                if (record.getId() != null) graph.eventSteps.put(record.getId(), step.getStepId());
             parent = step.getStepId();
         }
         StoryStep join = syntheticStep(stableLane + ":join", stableLane,
@@ -541,7 +550,7 @@ public class StoryCompiler {
 
     private String join(Collection<String> values) { return String.join("\u001f", values); }
 
-    static String hash(String value) {
+    public static String hash(String value) {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
             StringBuilder out = new StringBuilder();
@@ -553,6 +562,7 @@ public class StoryCompiler {
     }
 
     private static final class CompiledGraph {
+        final Map<String,String> eventSteps = new LinkedHashMap<>();
         private final List<StoryStep> steps = new ArrayList<>();
         private final List<String> tokens = new ArrayList<>();
         private final Map<String, Long> metrics = new LinkedHashMap<>();

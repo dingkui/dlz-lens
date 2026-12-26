@@ -32,6 +32,7 @@ import java.util.function.Consumer;
  * </ul>
  */
 public final class AdminEventProcessor implements AutoCloseable {
+    @lombok.Getter @lombok.Setter private volatile com.dlz.lens.admin.workspace.Workbench workbench;
     @Getter private final AdminProcessingConfig config;
     @Getter private final InMemoryStorage storage;
     @Getter private final StoryEngine storyEngine;
@@ -210,6 +211,7 @@ public final class AdminEventProcessor implements AutoCloseable {
 
     public synchronized int cleanup(String app, boolean deleteEntries) {
         var plan = new RunCleanup(app,deleteEntries);
+        if(workbench!=null) plan.protect(workbench.data.protection(app,deleteEntries));
         cleanupGate.accept(() -> {
             storage.getAllTraces().forEach(plan::consider);
             cleanupJournal.accept(plan);
@@ -218,6 +220,15 @@ public final class AdminEventProcessor implements AutoCloseable {
             if (deleteEntries) entryRemovers.forEach(listener -> listener.accept(app));
         });
         return plan.count();
+    }
+
+    public synchronized void removeExecutions(String app, java.util.Set<String> ids) {
+        if(ids.isEmpty()) return;
+        var plan=new RunCleanup(app,false).select(ids);
+        cleanupGate.accept(()->{
+            cleanupJournal.accept(plan);
+            storage.cleanup(plan);
+        });
     }
 
     public synchronized void clear() {

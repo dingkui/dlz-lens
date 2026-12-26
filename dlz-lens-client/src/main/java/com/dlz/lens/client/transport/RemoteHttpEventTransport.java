@@ -161,6 +161,35 @@ public final class RemoteHttpEventTransport implements EventTransport {
     private final BuildIdentity buildIdentity;
     private final java.util.function.Supplier<java.util.Map<String, String>> integrations;
     private long lastHeartbeatAt;
+    private volatile com.dlz.lens.client.capture.RemotePolicy policy;
+    private Thread control;
+
+    public synchronized void attachPolicy(com.dlz.lens.client.capture.RemotePolicy value) {
+        policy=value;
+        if(control==null) control=periodic("lens-control",Math.max(1000,properties.getHeartbeatIntervalMs()),this::refreshPolicy);
+    }
+    private void refreshPolicy() {
+        HttpURLConnection connection=null;
+        try {
+            com.dlz.lens.protocol.transport.CaptureHeartbeat status=policy.status();
+            status.setAppName(properties.getAppName()); status.setInstanceId(properties.getInstanceId());
+            status.setBootId(bootId); status.setBuildId(buildIdentity.getBuildId()); status.setBuildVersion(buildIdentity.getVersion());
+            String url=properties.getServerEndpoint().replaceFirst("/events$","/heartbeat");
+            connection=(HttpURLConnection)new URL(url).openConnection();
+            connection.setRequestMethod("POST");connection.setInstanceFollowRedirects(false);
+            connection.setConnectTimeout(1500);connection.setReadTimeout(3000);connection.setDoOutput(true);
+            connection.setRequestProperty("Content-Type","application/json");
+            connection.setRequestProperty("Authorization","Bearer "+properties.getToken());
+            try(java.io.OutputStream out=connection.getOutputStream()){mapper.writeValue(out,status);}
+            if(connection.getResponseCode()==200) {
+                try(java.io.InputStream in=connection.getInputStream()){
+                    policy.apply(mapper.readValue(in,com.dlz.lens.protocol.transport.CaptureHeartbeat.Reply.class));
+                }
+            }
+        } catch(Exception unavailable) {
+            // An older Admin still accepts the normal status batch. An outage never extends a temporary policy.
+        } finally { if(connection!=null) connection.disconnect(); }
+    }
     private final ConcurrentHashMap<String, AtomicInteger> droppedByStory =
             new ConcurrentHashMap<>();
 
@@ -256,7 +285,7 @@ public final class RemoteHttpEventTransport implements EventTransport {
                 try {
                     // Status bypasses the durable event backlog: it reports current installation
                     // even without requests.
-                    if (System.currentTimeMillis() - lastHeartbeatAt >= 30000) {
+                    if (System.currentTimeMillis() - lastHeartbeatAt >= Math.max(1000,properties.getHeartbeatIntervalMs())) {
                         lastHeartbeatAt = System.currentTimeMillis();
                         send(batch(java.util.Collections.emptyList()));
                     }
@@ -324,7 +353,10 @@ public final class RemoteHttpEventTransport implements EventTransport {
         batch.setIntegrations(integrations.get());
         batch.setBatchSequence(batchSequence.incrementAndGet());
         for (Item item : items) {
-            if (item.record != null) batch.getEvents().add(item.record);
+            if (item.record != null) {
+                if(policy!=null) policy.protect(item.record);
+                batch.getEvents().add(item.record);
+            }
             if (item.completion != null) batch.getCompletions().add(item.completion);
         }
         return batch;
@@ -482,6 +514,7 @@ public final class RemoteHttpEventTransport implements EventTransport {
         }
         HttpURLConnection connection = activeConnection;
         if (connection != null) connection.disconnect();
+        if(control!=null) control.interrupt();
         if(line!=null){
             heart.interrupt();
             replay.interrupt();

@@ -43,17 +43,22 @@ public final class ConsoleAccessControl {
     public boolean isAuthenticated(HttpSession session) {
         if (properties.isInsecureLocalMode()) return true;
         return properties.isAuthEnabled() && session != null
-                && Boolean.TRUE.equals(session.getAttribute(SESSION_AUTH_KEY));
+                && Boolean.TRUE.equals(session.getAttribute(SESSION_AUTH_KEY))
+                && (properties.settings().version()==0 ||
+                Long.valueOf(properties.settings().version()).equals(session.getAttribute("lens.credential.version")));
     }
 
     public boolean credentialsMatch(String username, String password) {
         if (!properties.isAuthEnabled()) return properties.isInsecureLocalMode();
         return constantTimeEquals(properties.getUsername(), username)
-                && constantTimeEquals(properties.getPassword(), password);
+                && properties.settings().matches(properties.getPassword(),password);
     }
 
     public void markAuthenticated(HttpSession session) {
-        if (session != null) session.setAttribute(SESSION_AUTH_KEY, Boolean.TRUE);
+        if (session != null) {
+            session.setAttribute(SESSION_AUTH_KEY, Boolean.TRUE);
+            session.setAttribute("lens.credential.version",properties.settings().version());
+        }
     }
 
     private boolean constantTimeEquals(String expected, String actual) {

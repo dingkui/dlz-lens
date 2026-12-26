@@ -28,6 +28,8 @@ public final class BusinessCatalogController {
             for(String key:List.of("limit","offset")) if(params.containsKey(key))
                 q.put(key,Integer.parseInt(params.get(key)));
             String mode=params.getOrDefault("view","search");
+            if(mode.equals("stories") && catalog.workbench()!=null)
+                return ResponseEntity.ok(catalog.workbench().stories(params.get("appName"),params.get("entryId"),params.get("buildId"),null));
             if(mode.equals("detail")) q.put("entryIds",List.of(params.getOrDefault("entryId","")));
             String tool=switch(mode) {
                 case "entries" -> "console_entries";

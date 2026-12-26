@@ -14,9 +14,27 @@ public class RecordingRuntime extends ClientCaptureRuntime {
         super(config);
         setRemoteEventTransport(new EventTransport(){
             public void publish(EventRecord event){evidence.events.add((CaptureRecord)event);}
-            public void complete(TraceCompletion completion){evidence.completions.add(completion);}
+            public void complete(TraceCompletion completion) {
+                synchronized (evidence) {
+                    evidence.completions.add(completion);
+                    evidence.notifyAll();
+                }
+            }
         });
     }
+    /** A zero-IO request has no queued events. Wait for delivery of its completion itself. */
+    public List<RecordedRequest> awaitTraces(int count) throws InterruptedException {
+        long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(3);
+        synchronized (evidence) {
+            while (evidence.completions.size() < count) {
+                long left = deadline - System.nanoTime();
+                if (left <= 0) throw new AssertionError("Expected " + count + " completions, received " + evidence.completions.size());
+                java.util.concurrent.TimeUnit.NANOSECONDS.timedWait(evidence, left);
+            }
+            return evidence.getAllTraces();
+        }
+    }
+
     public Evidence getEvidence(){
         long deadline=System.nanoTime()+1_000_000_000L;
         while(getQueueSize()>0 && System.nanoTime()<deadline)pause();

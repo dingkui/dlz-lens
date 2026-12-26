@@ -45,6 +45,7 @@ public class StoryWorkspaceController {
     @GetMapping("/traces/search")
     public ResponseEntity<?> search(@ModelAttribute TraceSearchQuery query, HttpSession session) {
         if (!access.isAuthenticated(session)) return unauthorized();
+        if (collector.getWorkbench()!=null) return ResponseEntity.ok(collector.getWorkbench().search(query));
         return ResponseEntity.ok(new EvidenceQueryService(collector).search(query));
     }
     public ResponseEntity<?> list(HttpSession session) throws IOException { return list(Map.of(),session); }
@@ -63,7 +64,7 @@ public class StoryWorkspaceController {
     @PostMapping("/saved-stories")
     public ResponseEntity<?> save(@RequestBody Map<String, String> body, HttpSession session) throws IOException {
         if (!access.isAuthenticated(session)) return unauthorized();
-        RequestTrace trace = collector.getStorage().getTrace(body.get("storyInstanceId"));
+        RequestTrace trace = com.dlz.lens.admin.workspace.Workbench.exact(collector,body.get("storyInstanceId"));
         if (trace == null) return ResponseEntity.notFound().build();
         if (!trace.isEvidenceFinalized()) throw new IllegalStateException("Request evidence is still being collected; retry after finalization");
         BuildIdentity build = TraceEvidenceSupport.buildFor(trace, collector.getStoryEngine().getBuildIdentity());

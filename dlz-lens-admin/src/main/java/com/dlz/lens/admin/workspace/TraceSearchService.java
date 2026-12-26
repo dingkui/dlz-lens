@@ -51,9 +51,15 @@ public class TraceSearchService {
         result.put("scope", "RETAINED_REQUESTS");
         return result;
     }
-    private void validate(TraceSearchQuery q) {
-        if (q == null || q.getOffset() < 0 || q.getLimit() < 1 || q.getLimit() > 200)
-            throw new IllegalArgumentException("offset must be >= 0; limit must be 1..200");
+    private long slowRequestMs = Long.MAX_VALUE;
+    TraceSearchService slowRequests(long threshold) {
+        slowRequestMs = Math.max(1, threshold);
+        return this;
+    }
+    private void validate(TraceSearchQuery q) { validate(q, 200); }
+    void validate(TraceSearchQuery q, int max) {
+        if (q == null || q.getOffset() < 0 || q.getLimit() < 1 || q.getLimit() > max)
+            throw new IllegalArgumentException("offset must be >= 0; limit must be 1.." + max);
         if (q.getMinDurationMs() != null && q.getMinDurationMs() < 0
                 || q.getMaxDurationMs() != null && q.getMaxDurationMs() < 0
                 || q.getMinDurationMs() != null && q.getMaxDurationMs() != null && q.getMinDurationMs() > q.getMaxDurationMs()
@@ -64,7 +70,8 @@ public class TraceSearchService {
         if (text(q.getFinding()) && !FINDINGS.contains(q.getFinding().toUpperCase(Locale.ROOT)))
             throw new IllegalArgumentException("Unknown finding");
     }
-    private boolean matches(RequestTrace t, TraceSearchQuery q) {
+    boolean matches(RequestTrace t, TraceSearchQuery q) {
+        if (text(q.getStoryInstanceId()) && !q.getStoryInstanceId().equals(t.getStoryInstanceId())) return false;
         if (!contains(t.getRequestUrl(), q.getEndpoint()) && !contains(t.getRouteTemplate(), q.getEndpoint())) return false;
         return remaining(t, q);
     }
@@ -110,7 +117,7 @@ public class TraceSearchService {
             case "FAILED": return t.getHttpStatus() >= 400 || t.getRequestErrorType() != null;
             case "BUSINESS_FAILURE": return "BusinessFailure".equals(t.getRequestErrorType());
             case "ERROR": return t.isHasError();
-            case "SLOW": return t.isHasSlowSql() || finding(t, "SLOW_METHOD");
+            case "SLOW": return t.getTotalCostMs() >= slowRequestMs || t.isHasSlowSql() || finding(t, "SLOW_METHOD");
             case "SLOW_METHOD": return t.getRecords().stream().anyMatch(r ->
                     r.getType() == com.dlz.lens.protocol.model.ExecuteType.METHOD && r.isSlowSql());
             case "N_PLUS_ONE": return t.isHasNPlusOne();

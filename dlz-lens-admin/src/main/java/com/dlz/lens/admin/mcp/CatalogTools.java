@@ -21,8 +21,8 @@ final class CatalogTools {
         "list_builds","List observed or declared builds, environments and commit confidence.",
         "list_knowledge_tasks","Find missing, stale or unverified entry descriptions.",
         "sync_entrypoints","Register 1-50 source entries for one application build. Use route templates or stable task names.",
-        "get_knowledge_context","Claim a five minute edit lease. Check source files at the target commit before writing.",
-        "update_knowledge","Save a source-based description with lease, expectedRevision and unique requestId.",
+        "get_knowledge_context","Claim an edit lease. Pass storyId and optional stepId for story or step notes. Check source files at the target commit before writing.",
+        "update_knowledge","Save entry knowledge or propose a story or step note for human review. Supply storyId and optional stepId, title, description, lease, expectedRevision and unique requestId.",
         "confirm_knowledge","Reuse a reviewed description from another build with matching source fingerprint.");
     private static final Map<String,String> READ=Map.of(
         "search_catalog","query triggerType environment entryId",
@@ -32,8 +32,8 @@ final class CatalogTools {
         "list_knowledge_tasks","triggerType environment");
     private static final Map<String,String> WRITE=Map.of(
         "sync_entrypoints","entries environment gitCommit",
-        "get_knowledge_context","entryId lease",
-        "update_knowledge","entryId lease expectedRevision requestId title description keywords source fingerprint predictedPath",
+        "get_knowledge_context","entryId lease storyId stepId",
+        "update_knowledge","entryId storyId stepId when tip lease expectedRevision requestId title description keywords source fingerprint predictedPath",
         "confirm_knowledge","entryId lease expectedRevision requestId source fingerprint fromBuildId");
     private static final Map<String,Object> TEXT=Map.of("type","string","maxLength",500);
 

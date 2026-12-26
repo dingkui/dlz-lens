@@ -80,6 +80,17 @@ public final class EventIngestionService {
     private final EvidenceDatabase database;
     private final int maxBatches, retentionDays;
     private final ObjectMapper mapper = new ObjectMapper();
+    @Getter private volatile com.dlz.lens.admin.workspace.ClientPolicies policies;
+    public void configurePolicies(long slowMs) {
+        policies=new com.dlz.lens.admin.workspace.ClientPolicies(database,slowMs);
+    }
+    EventBatch enforce(EventBatch batch) {
+        var current=policies;
+        if(current!=null && batch!=null && batch.getEvents()!=null && current.block(batch))
+            batch.getEvents().stream().filter(java.util.Objects::nonNull)
+                    .forEach(com.dlz.lens.protocol.transport.ParameterPolicy::strip);
+        return batch;
+    }
     @Getter private final ClientStatusStore clientStatuses = new ClientStatusStore();
     private final Set<String> pending = Collections.synchronizedSet(new LinkedHashSet<>());
     private volatile long indexFailures;
@@ -184,6 +195,7 @@ public final class EventIngestionService {
  * 接收并验证一个上报批次：身份/版本/计数/指纹校验通过后持久化并返回确认；失败时返回拒绝计数或抛出可映射的接收异常。确认只代表持久化成功，不保证索引分析已完成。
  */
     public EventAcknowledgement accept(EventBatch batch) {
+        enforce(batch);
         try { return acceptPrepared(batch, compact ? PackedBatch.prepare(batch,split()) : null); }
         catch (java.io.IOException e) { throw new IllegalStateException(e); }
     }

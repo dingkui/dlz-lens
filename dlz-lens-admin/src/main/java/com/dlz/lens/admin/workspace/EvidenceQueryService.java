@@ -15,7 +15,7 @@ public final class EvidenceQueryService {
     private final AdminEventProcessor collector;
     public EvidenceQueryService(AdminEventProcessor collector) { this.collector = collector; }
     public Map<String, Object> get(String id) {
-        RequestTrace trace = collector.getStorage().getTrace(id);
+        RequestTrace trace = Workbench.exact(collector,id);
         if (trace == null) throw new InvestigationService.EvidenceNotFoundException();
         Map<String, Object> result = new LinkedHashMap<>();
         synchronized (trace) {

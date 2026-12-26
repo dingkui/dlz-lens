@@ -31,7 +31,7 @@ class WebTraceFilterTest {
                     (req, res) -> ((HttpServletResponse) res).setStatus(503));
 
             assertNotEquals("<script>", response.getHeader("X-Trace-Id"));
-            RecordedRequest trace = collector.getEvidence().getAllTraces().get(0);
+            RecordedRequest trace = collector.awaitTraces(1).get(0);
             assertTrue(trace.isCompleted());
             assertEquals(503, trace.getHttpStatus());
             assertEquals("/api/health?token=[masked]&verbose=[masked]", trace.getRequestUrl());
@@ -72,7 +72,7 @@ class WebTraceFilterTest {
                 request.addHeader("X-Trace-Id", "shared-distributed-trace");
                 filter.doFilter(request, new MockHttpServletResponse(), (req, res) -> { });
             }
-            java.util.List<RecordedRequest> traces = collector.getEvidence().getAllTraces();
+            java.util.List<RecordedRequest> traces = collector.awaitTraces(2);
             assertEquals(2, traces.size());
             assertEquals("shared-distributed-trace", traces.get(0).getDistributedTraceId());
             assertEquals("shared-distributed-trace", traces.get(1).getDistributedTraceId());
@@ -92,7 +92,7 @@ class WebTraceFilterTest {
             MockHttpServletResponse response = new MockHttpServletResponse();
             java.io.IOException failure = new java.io.IOException("token=secret", new IllegalStateException("Authorization: Bearer hidden"));
             assertSame(failure, assertThrows(java.io.IOException.class, () -> filter.doFilter(request, response, (req, res) -> { throw failure; })));
-            RecordedRequest trace = collector.getEvidence().getAllTraces().get(0);
+            RecordedRequest trace = collector.awaitTraces(1).get(0);
             assertTrue(trace.getRecords().isEmpty());
             assertEquals(500, trace.getHttpStatus());
             assertEquals(2, trace.getRequestExceptionDetails().size());

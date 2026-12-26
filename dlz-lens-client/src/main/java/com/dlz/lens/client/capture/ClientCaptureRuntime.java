@@ -89,6 +89,7 @@ public class ClientCaptureRuntime implements CaptureService, AutoCloseable {
      */
     public ClientCaptureRuntime(CaptureConfig config) {
         this.config = config;
+        this.remotePolicy = new RemotePolicy(config);
         queue = new ArrayBlockingQueue<>(config.getQueueCapacity());
         captureControl = new CaptureControl(config);
         callerResolver = new CallerResolver(config);
@@ -123,9 +124,11 @@ public class ClientCaptureRuntime implements CaptureService, AutoCloseable {
         return started.get() && !closed.get() && (eventTransport == null || eventTransport.canCollect());
     }
 
-    /** 是否允许采集参数真实值（默认 false，仅记录掩码） */
+    @Getter private final RemotePolicy remotePolicy;
+
+    /** 客户端本地限制优先于远程参数开关。 */
     public boolean captureParameters() {
-        return config.isCaptureParameters();
+        return remotePolicy.parameters();
     }
 
     /** 解析源码文件路径（委托 {@link SourcePathResolver}） */
@@ -137,12 +140,15 @@ public class ClientCaptureRuntime implements CaptureService, AutoCloseable {
     public void setRemoteEventTransport(EventTransport transport) {
         if (started.get()) throw new IllegalStateException("Configure transport before start");
         eventTransport = transport;
+        if (transport instanceof com.dlz.lens.client.transport.RemoteHttpEventTransport)
+            ((com.dlz.lens.client.transport.RemoteHttpEventTransport)transport).attachPolicy(remotePolicy);
     }
 
     /**
      * 采样决策：已有决策直接返回；否则有故事实例时按故事稳定采样，无故事时按事件 ID 采样。
      */
     private boolean shouldSample(CaptureRecord record) {
+        if (remotePolicy.controlled()) return true;
         return record.getCaptureSamplingDecision() != null
                 ? record.getCaptureSamplingDecision()
                 : record.getStoryInstanceId()==null
@@ -151,7 +157,7 @@ public class ClientCaptureRuntime implements CaptureService, AutoCloseable {
 
     /** 同一故事内所有事件共享同一采样结果（WeakHashMap 缓存）；采样率 1/0 时快速返回 */
     private boolean shouldSampleStory(String id) {
-        return sampled.computeIfAbsent(id, captureControl::sample);
+        return remotePolicy.controlled() || sampled.computeIfAbsent(id, captureControl::sample);
     }
 
     /** 记录一次丢弃：总丢弃数、按原因统计、按故事实例累计 */
@@ -181,6 +187,7 @@ public class ClientCaptureRuntime implements CaptureService, AutoCloseable {
         }
         try {
             sanitizer.sanitize(record);
+            remotePolicy.protect(record);
         } catch (Throwable failure) {
             drop(record, "sanitization");
             captureFailed("client");
@@ -316,7 +323,7 @@ public class ClientCaptureRuntime implements CaptureService, AutoCloseable {
             try {
                 if (aggregate(record)) continue;
                 resolveCallStack(record);
-                if (eventTransport != null) eventTransport.publish(record);
+                if (eventTransport != null) remotePolicy.event(record,eventTransport::publish);
             } catch (Throwable failure) {
                 drop(record, "transport");
                 captureFailed("client");
@@ -353,10 +360,11 @@ public class ClientCaptureRuntime implements CaptureService, AutoCloseable {
         }
         for (PendingCompletion p : ready)
             try {
-                if (eventTransport != null) eventTransport.complete(p.completion);
+                if (eventTransport != null && remotePolicy.complete(p.completion,eventTransport::publish)) eventTransport.complete(p.completion);
             } catch (Throwable failure) {
                 captureFailed("client");
             }
+        remotePolicy.expire(force);
     }
 
     /** 停止运行时的别名，等价于 {@link #close()} */

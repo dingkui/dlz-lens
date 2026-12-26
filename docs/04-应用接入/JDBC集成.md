@@ -25,6 +25,6 @@ DataSource observed = ProxyDataSource.wrap(originalDataSource, captureService);
 <dependency>
     <groupId>top.dlzio</groupId>
     <artifactId>dlz-lens-jdbc</artifactId>
-    <version>0.9.1</version>
+    <version>0.9.2</version>
 </dependency>
 ```

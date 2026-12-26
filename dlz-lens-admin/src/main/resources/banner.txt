@@ -5,7 +5,7 @@ ${AnsiColor.BRIGHT_CYAN}  | |_| | | |___   / /_     | |___  | |___  | |\  |  ___
 ${AnsiColor.BRIGHT_CYAN}  |____/  |_____  /____|    |_____  |_____| |_| \_| |____/
 ${AnsiColor.BRIGHT_GREEN}  DLZ LENS  |  Java 运行时证据 · AI 排障（MCP）${AnsiColor.DEFAULT}
 
-  Lens ${dlz.lens.build-version:0.9.1} | Spring Boot ${spring-boot.version} | app=${spring.application.name:dlz-lens-admin}
+  Lens ${dlz.lens.build-version:0.9.2} | Spring Boot ${spring-boot.version} | app=${spring.application.name:dlz-lens-admin}
   Console : http://127.0.0.1:${server.port:8090}${dlz.lens.path:/lens}
   MCP     : http://127.0.0.1:${server.port:8090}${dlz.lens.path:/lens}/mcp
   DLZ 开源工具套件：dlz-db（元数据驱动的低代码 API 引擎） · dlz-admin（低代码后台） · dlz-kit（通用工具库） · dlz-lens（本工具）

@@ -38,7 +38,7 @@ public class AdminPersistenceConfiguration {
             com.dlz.db.core.DlzDbAdapter adapter)
             throws Exception {
         var config=properties.getStorage();
-        SplitJournal split=config.isSplit()?new SplitJournal(config):null;
+        SplitJournal split=config.isSplit()?new SplitJournal(config,properties.getMaxTraces()):null;
         try {
             EvidenceDatabase database = new EvidenceDatabase(source, config.getType(),split);
             return new EvidencePersistence(database, collector, properties);

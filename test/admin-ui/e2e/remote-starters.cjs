@@ -6,6 +6,7 @@ const { spawn, execFileSync } = require('node:child_process');
 const { randomUUID } = require('node:crypto');
 
 const repo = path.resolve(__dirname, '../../..');
+const split = process.env.LENS_E2E_STORAGE === 'split';
 const withBrowser = process.argv.includes('--browser');
 const output = path.resolve(process.argv.slice(2).find(arg => arg !== '--browser') || path.join(repo, '.ai_working/remote-e2e'));
 const run = path.join(output, 'run-' + new Date().toISOString().replace(/[:.]/g, '-'));
@@ -79,11 +80,11 @@ async function stop(child) {
   assert(child.exitCode !== null || child.signalCode !== null, 'Owned Java process did not stop');
 }
 function startAdmin(name) {
-  return start(name, path.join(repo, 'dlz-lens-admin/target/dlz-lens-admin-0.9.1.jar'),
+  return start(name, path.join(repo, 'dlz-lens-admin/target/dlz-lens-admin-0.9.2.jar'),
     [`--server.port=${adminPort}`, '--server.address=127.0.0.1',
-      '--dlz.lens.storage.mode=legacy', '--dlz.lens.file-queue-path=' + path.join(run, 'admin/inbox'),
+      '--dlz.lens.storage.mode='+(split?'split':'legacy'), '--dlz.lens.file-queue-path=' + path.join(run, 'admin/inbox'),
       '--dlz.lens.story-store-path=' + path.join(run, 'admin/lens.db').replace(/\\/g, '/')], {
-      DLZ_LENS_PASSWORD: password, DLZ_LENS_STORAGE_PATH: path.join(run, 'admin/lens.db').replace(/\\/g, '/')
+      DLZ_LENS_PASSWORD: password, DLZ_LENS_MANAGED_PASSWORD: String(split), DLZ_LENS_STORAGE_PATH: path.join(run, 'admin/lens.db').replace(/\\/g, '/')
     });
 }
 function checkClasspath(jar, client) {
@@ -119,6 +120,60 @@ async function evidence(client, example) {
   assert(trace.records.every(record => record.appName === client.name));
   return trace;
 }
+async function verifyWorkbench(client) {
+  const url='/lens/api/';
+  const mutate = async (path, body, method='POST') => {
+    const r=await server(url+path,{method,headers:{'Content-Type':'application/json',Origin:adminBase},body:JSON.stringify(body)});
+    assert.equal(r.status,200,path+' '+JSON.stringify(r.data));
+    return r.data;
+  };
+  const nodes=async ()=>(await server(url+'clients')).data.clients;
+  const one=async ()=>(await nodes()).find(c=>c.appName===client.name);
+  const c=await until('capture heartbeat',async ()=>{const node=await one();return node?.desired&&node;});
+  const set=async (expectedRevision,level,pushParameters,temporaryAction='KEEP')=>{
+    const r=await mutate('clients/'+c.clientId+'/capture',{expectedRevision,level,pushParameters,temporaryAction},'PUT');
+    return until('client policy confirmation '+r.desired.revision,async ()=>{
+      const current=await one();
+      return current?.state==='APPLIED' && current.applied.appliedRevision===r.desired.revision && current;
+    });
+  };
+  const changed=await set(0,'WARN',false,'START_30M');
+  assert.equal(changed.applied.level,'LOG');
+  assert.equal(changed.applied.pushParameters,false);
+  const example=await business(client,'/api/products/repeated-reads');
+  await evidence(client,example);
+  const view=async id=>server(url+'v2/story-instances/'+id,{headers:{'X-Lens-Case-Sql':'true'}});
+  const sample=(await view(example.storyId)).data;
+  assert.equal(Object.values(sample.caseSql).length,6);
+  assert(Object.values(sample.caseSql).every(s=>!s.sql && s.unavailable));
+  assert((await nodes()).filter(n=>n.appName!==client.name).every(n=>!n.desired?.revision));
+  await set(1,'LOG',true,'STOP');
+  const restored=await business(client,'/api/products/repeated-reads');
+  await evidence(client,restored);
+  assert(Object.values((await view(restored.storyId)).data.caseSql).every(s=>s.sql));
+  const mcp=(await server(url+'settings/mcp')).data;
+  assert(mcp.configured && mcp.enabled);
+  const disabled=await mutate('settings/mcp',{enabled:false,expectedRevision:mcp.revision},'PUT');
+  assert.equal((await server('/lens/mcp')).status,503);
+  await mutate('settings/mcp',{enabled:true,expectedRevision:disabled.revision},'PUT');
+  const preview=await mutate('cleanup/preview',{target:'EXECUTION',targetId:example.storyId,appName:client.name});
+  assert.equal(preview.willDelete,1);
+  const deletion=await mutate('cleanup/confirm',{planId:preview.planId,requestId:randomUUID()});
+  assert.equal((await view(example.storyId)).status,404);
+  await mutate('cleanup/'+deletion.operationId+'/undo',{});
+  assert.equal((await view(example.storyId)).status,200);
+  const protectedId=client.examples[1].storyId;
+  await mutate('favorites/'+protectedId,{},'PUT');
+  const blocked=await mutate('cleanup/preview',{target:'EXECUTION',targetId:protectedId,appName:client.name});
+  assert(blocked.blockedReason);
+  assert.equal(blocked.willDelete,0);
+  const storyId=(await view(protectedId)).data.storyId;
+  console.log('Per-client policy, parameter masking, undo and favorite protection passed');
+  const cleanup=await mutate('cleanup/preview',{target:'EXECUTION',targetId:example.storyId,appName:client.name});
+  await mutate('cleanup/confirm',{planId:cleanup.planId,requestId:randomUUID()});
+  return {protectedId,storyId,removedId:example.storyId};
+}
+
 function pending(client) {
   const directory = path.join(run, client.short, 'boot' + client.boot + '-spool');
   return fs.existsSync(directory) ? fs.readdirSync(directory).filter(file => file.endsWith('.pending')).length : 0;
@@ -132,7 +187,7 @@ async function verifyDatabaseDemos() {
   ]) {
     const port = await freePort();
     const client = { name: appName, version: 'demo-e2e', base: 'http://127.0.0.1:' + port };
-    const jar = path.join(repo, 'test/demos', name, 'target', name + '-0.9.1.jar');
+    const jar = path.join(repo, 'test/demos', name, 'target', name + '-0.9.2.jar');
     const child = start(name, jar, ['--server.port=' + port, '--dlz.lens.build-version=' + client.version],
       { DLZ_LENS_SERVER_URL: adminBase });
     try {
@@ -153,7 +208,7 @@ async function verifyDatabaseDemos() {
   try {
     adminPort = await freePort();
     adminBase = 'http://127.0.0.1:' + adminPort;
-    const adminJar = path.join(repo, 'dlz-lens-admin/target/dlz-lens-admin-0.9.1.jar');
+    const adminJar = path.join(repo, 'dlz-lens-admin/target/dlz-lens-admin-0.9.2.jar');
     summary.adminLibraries = checkClasspath(adminJar, false);
     admin = startAdmin('admin-first');
     await until('Admin ready', async () => (await request(adminBase + '/lens/api/auth-status')).status === 200);
@@ -175,9 +230,10 @@ async function verifyDatabaseDemos() {
       const businessPort = await freePort();
       const client = { boot, short: 'boot' + boot, name: `lens-remote-boot${boot}-demo`,
         version: `remote-boot${boot}-v1`, base: 'http://127.0.0.1:' + businessPort };
-      const jar = path.join(repo, `test/demos/remote-spring-boot${boot}-demo/target/remote-spring-boot${boot}-demo-0.9.1.jar`);
+      const jar = path.join(repo, `test/demos/remote-spring-boot${boot}-demo/target/remote-spring-boot${boot}-demo-0.9.2.jar`);
       client.libraries = checkClasspath(jar, true);
       start(client.short, jar, [`--server.port=${businessPort}`, '--server.address=127.0.0.1',
+        '--dlz.lens.heartbeat-interval-ms=1000',
         ...(boot === 3 ? ['--dlz.lens.tasks.enabled=true', '--lens.demo.task-probe=true'] : [
           '--dlz.lens.build-version=' + client.version, '--dlz.lens.spool-enabled=true',
           '--dlz.lens.spool-path=' + path.join(run, client.short, 'boot2-spool').replace(/\\/g, '/')
@@ -240,11 +296,13 @@ async function verifyDatabaseDemos() {
       summary.browser = await require('../browser/remote-admin-smoke.cjs')({ adminBase, password, clients: summary.clients, output: run });
       summary.checks.push('Real browser login, both clients state/evidence, saved evidence reload and native MCP setup');
     }
+    const pinned=await verifyWorkbench(summary.clients[0]);
     const beforeRestart = (await server('/lens/api/stats')).data;
     assert.equal(beforeRestart.consoleStorage.storage, 'dlz-db');
     assert.equal(beforeRestart.consoleStorage.dialect, 'sqlite');
     assert.equal(beforeRestart.consoleStorage.writeFailures, 0);
-    assert(fs.statSync(path.join(run, 'admin/lens.db')).size > 0);
+    assert.equal(beforeRestart.consoleStorage.mode,split?'split':'legacy');
+    if(!split) assert(fs.statSync(path.join(run, 'admin/lens.db')).size > 0);
     const oldStory = summary.clients[0].examples[0].storyId;
     await stop(admin);
     cookie = '';
@@ -256,7 +314,15 @@ async function verifyDatabaseDemos() {
     admin = startAdmin('admin-restarted');
     await until('restarted Admin ready', async () => (await request(adminBase + '/lens/api/auth-status')).status === 200);
     await login();
-    const task = await server('/lens/api/traces/' + summary.clients.find(c => c.boot === 3).failedTask);
+    const favorites=await server('/lens/api/traces/search?favoriteOnly=true');
+    assert(favorites.data.traces.some(t=>t.storyInstanceId===pinned.protectedId));
+    const catalog=await server('/lens/api/stories/'+pinned.storyId);
+    assert.equal(catalog.status,200);
+    if(withBrowser) assert.equal(catalog.data.title,'商品重复查询');
+    const task = await until('restored background task', async ()=>{
+      const r=await server('/lens/api/traces/' + summary.clients.find(c => c.boot === 3).failedTask);
+      return r.status===200&&r;
+    });
     assert.equal(task.data.triggerType, 'QUEUE');
     assert.equal(task.data.requestErrorType, 'IllegalStateException');
     assert.equal(task.data.routeTemplate, '/task/demo.consume');
@@ -276,6 +342,23 @@ async function verifyDatabaseDemos() {
     assert(records.every(record => summary.clients.some(client => client.name === record.appName)),
       'Admin private storage queries must not appear as business evidence');
     await verifyDatabaseDemos();
+    await until('expired deletion physically removed',async ()=>{
+      const removed=await server('/lens/api/traces/'+pinned.removedId);
+      return removed.status===404;
+    });
+    assert.equal((await server('/lens/api/v2/story-instances/'+pinned.protectedId)).status,200);
+    if (split) {
+      const newPassword=randomUUID();
+      const updated=await server('/lens/api/account/password',{method:'PUT',headers:{Origin:adminBase,'Content-Type':'application/json'},
+        body:JSON.stringify({currentPassword:password,newPassword})});
+      assert.equal(updated.status,200);
+      assert.equal((await server('/lens/api/config')).status,401);
+      for (const [attempt,expected] of [[password,401],[newPassword,200]]) {
+        const result=await request(adminBase+'/lens/api/login',{method:'POST',headers:{Origin:adminBase,'Content-Type':'application/json'},
+          body:JSON.stringify({username:'lens',password:attempt})});
+        assert.equal(result.status,expected);
+      }
+    }
     summary.passed = true;
     console.log('Admin restart, SQLite restoration and both client replay checks passed');
   } catch (error) {

@@ -26,6 +26,7 @@ public final class ConsoleWebSocketHandshakeInterceptor implements HandshakeInte
                                    WebSocketHandler wsHandler, Map<String, Object> attributes) {
         if (!(request instanceof ServletServerHttpRequest)) return false;
         HttpSession session = ((ServletServerHttpRequest) request).getServletRequest().getSession(false);
+        if(session!=null) attributes.put("lens.session",session.getId());
         return accessControl.isAuthenticated(session);
     }
 

@@ -1,4 +1,4 @@
-# DLZ Lens 0.9.1
+# DLZ Lens 0.9.2
 
 **从一次 Java 请求，追到它执行的 SQL、下游调用和源码位置。**
 
@@ -8,9 +8,9 @@
 
 | 你想查什么 | 在 Lens 里怎么查 |
 | --- | --- |
-| 哪次请求失败了？ | 在「运行记录」按应用、版本、节点和状态筛选，或用响应头里的现场 ID 直接定位。 |
-| 同一个接口为什么有时快、有时慢？ | 在「入口分析」里按故事查看不同执行路径，打开具体案例，检查重复 SQL、事务回滚和慢调用。 |
-| 这个问题修好了吗？ | 保存修改前后的执行，用相同输入重跑，在「执行对比」里核对耗时、SQL 次数和异常。 |
+| 哪次请求失败了？ | 打开「问题排查」看异常摘要，点击次数查看同类执行，也可以粘贴响应头中的现场 ID。 |
+| 同一个接口为什么有时快、有时慢？ | 在「业务分析」里按故事查看不同执行路径，打开具体案例，检查重复 SQL、事务回滚和慢调用。 |
+| 这个问题修好了吗？ | 收藏修改前的执行，用相同输入重跑，点击「验证修改」对照步骤、耗时、SQL 次数和异常。 |
 | 怎么让 AI 看懂故障现场？ | 复制排障材料，或让 AI 通过 MCP 按业务入口检索相关案例，对照代码调查。 |
 
 ## 1. 启动 Admin
@@ -18,7 +18,7 @@
 以下方式二选一。如果镜像仓库还没有对应标签，可以先[从源码构建镜像](deploy/README.md#源码构建镜像)。
 
 ```bash
-docker run -d --name dlz-lens-admin -p 127.0.0.1:8090:8090 -v dlz-lens-data:/app/data dlz4/dlz-lens-admin:0.9.1
+docker run -d --name dlz-lens-admin -p 127.0.0.1:8090:8090 -v dlz-lens-data:/app/data dlz4/dlz-lens-admin:0.9.2
 ```
 
 使用 Docker Compose 时，下载 [docker-compose.yml](deploy/docker-compose.yml)，在文件所在目录执行以下命令。Linux 上请确保容器用户 UID 10001 可以读写该目录下的 `./data`。
@@ -27,7 +27,7 @@ docker run -d --name dlz-lens-admin -p 127.0.0.1:8090:8090 -v dlz-lens-data:/app
 docker compose up -d
 ```
 
-打开 [Lens 控制台](http://127.0.0.1:8090/lens/)，用 `lens` / `dlz2026` 登录。控制台暂时没有业务记录是正常的。
+打开 [Lens 控制台](http://127.0.0.1:8090/lens/)，用 `lens` / `dlz2026` 登录。没有业务记录时可以先点「查看示例现场」。详见[工作台使用指南](docs/03-使用指南/工作台.md)。
 
 > **仅限本机试用。** 控制台密码、上报 Token、MCP 只读 Token 默认均为 `dlz2026`。Admin 启动后会对每个仍在使用默认值的凭据输出一条 WARN。接入真实数据前，请分别设置 `DLZ_LENS_PASSWORD`、`DLZ_LENS_TOKEN` 和 `DLZ_LENS_MCP_READ_TOKEN`，使用三个不同的值。客户端只需要上报 Token。
 >
@@ -41,11 +41,11 @@ docker compose up -d
 <dependency>
     <groupId>top.dlzio</groupId>
     <artifactId>dlz-lens-spring-boot3-starter</artifactId>
-    <version>0.9.1</version>
+    <version>0.9.2</version>
 </dependency>
 ```
 
-如果 Maven 仓库暂时解析不到 `0.9.1`，请用 JDK 17 在 **Lens 源码根目录**执行 `mvn clean install`，然后重新加载业务项目的 Maven 依赖。默认构建只安装客户端 SDK。
+如果 Maven 仓库暂时解析不到 `0.9.2`，请用 JDK 17 在 **Lens 源码根目录**执行 `mvn clean install`，然后重新加载业务项目的 Maven 依赖。默认构建只安装客户端 SDK。
 
 在业务进程的启动环境中设置以下两项，然后重新构建并启动应用。使用 IDE 时，把它们填入运行配置的环境变量。
 
@@ -68,8 +68,8 @@ $env:DLZ_LENS_TOKEN = 'dlz2026'
 ## 3. 查看第一条运行记录
 
 1. 调用一个会查询数据库的业务接口，例如查询订单详情。
-2. 在「运行记录」选择业务应用，默认名称取自 `spring.application.name`。也可以复制响应头 `X-DLZ-Story-Id` 精确查找。
-3. 打开案例查看 SQL、耗时、事务和调用位置。再进入「入口分析」，看这个入口有哪些不同的执行路径。
+2. 在「执行跟踪」选择业务应用，默认名称取自 `spring.application.name`。也可以复制响应头 `X-DLZ-Story-Id` 精确查找。
+3. 打开案例查看 SQL、耗时、事务和调用位置。再进入「业务分析」，看这个入口有哪些不同的执行路径。
 
 没有现成业务项目？可以运行[五个演示应用](test/demos/README.md)。要观察 Worker 的定时任务、事件和消息消费，额外设置 `DLZ_LENS_TASKS_ENABLED=true`，参见[后台任务接入](docs/03-使用指南/后台任务与AI排障.md)。
 

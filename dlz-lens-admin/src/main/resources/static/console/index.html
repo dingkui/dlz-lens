@@ -372,8 +372,8 @@ button:focus-visible,summary:focus-visible {outline:2px solid var(--cyan);outlin
 #toolsMenu[open] summary::after {transform:translateY(2px) rotate(225deg)}
 #toolsMenu[open] summary,#toolsMenu summary:hover,.tool-dialog button:hover {border-color:var(--green)}
 .tool-options {position:absolute;top:calc(100% + 6px);right:0;z-index:100;min-width:168px;background:var(--bg2);border:1px solid var(--border2);border-radius:8px;padding:5px;box-shadow:0 10px 30px #0007}
-.tool-options button {display:block;width:100%;padding:10px 12px;text-align:left;color:var(--fg);font-size:13px;background:none;border:none;border-radius:4px}
-.tool-options button:enabled:hover,.tool-options button:focus-visible {background:var(--bg4)}
+.tool-options a,.tool-options button {display:block;width:100%;padding:10px 12px;text-align:left;color:var(--fg);font-size:13px;background:none;border:none;border-radius:4px}
+.tool-options a:hover,.tool-options button:enabled:hover,.tool-options button:focus-visible {background:var(--bg4)}
 #clearButton {color:var(--red);border-top:1px solid var(--border2);margin-top:4px}
 #clearButton:disabled {opacity:.55;cursor:not-allowed}
 .tool-dialog {width:min(850px,94vw);font-size:13px;line-height:1.6;overflow-wrap:anywhere}
@@ -478,6 +478,7 @@ button:focus-visible,summary:focus-visible {outline:2px solid var(--cyan);outlin
     <details id="toolsMenu">
         <summary>工具</summary>
         <div class="tool-options">
+            <a href="./">新版工作台</a>
             <button data-dialog="setupDetails" aria-haspopup="dialog">接入检查</button>
             <button data-dialog="mcpDetails" aria-haspopup="dialog">连接 AI 助手</button>
             <button data-dialog="clearDialog" aria-haspopup="dialog" id="clearButton">清空数据</button>

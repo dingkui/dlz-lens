@@ -66,6 +66,13 @@ public class SqlWebSocketHandler extends TextWebSocketHandler {
         }
     }
 
+    public void disconnect(String sessionId) {
+        for(var session:sessions) if(sessionId==null || sessionId.equals(session.getAttributes().get("lens.session"))) {
+            sessions.remove(session);
+            try {session.close(CloseStatus.POLICY_VIOLATION);} catch(IOException ignored) {}
+        }
+    }
+
     public int getConnectedCount() {
         return sessions.size();
     }

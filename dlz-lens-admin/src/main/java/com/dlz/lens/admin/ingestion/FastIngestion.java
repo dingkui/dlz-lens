@@ -93,8 +93,8 @@ final class FastIngestion implements AutoCloseable {
         };
     }
 
-    static PackedBatch.Prepared lines(BufferedReader in) throws IOException {return lines(in,false);}
-    private static PackedBatch.Prepared lines(BufferedReader in,boolean split) throws IOException {
+    static PackedBatch.Prepared lines(BufferedReader in) throws IOException {return lines(in,false,null);}
+    private static PackedBatch.Prepared lines(BufferedReader in,boolean split,EventIngestionService receiver) throws IOException {
         String header=in.readLine();
         if(header==null)return null;
         JsonNode root=JSON.readTree(header);
@@ -102,6 +102,7 @@ final class FastIngestion implements AutoCloseable {
         if(n<1 || n>500 || !root.path("kind").asText().equals("batch"))throw new IOException("Invalid header");
         EventBatch batch=JSON.treeToValue(root.required("data"),EventBatch.class);
         if(!batch.getEvents().isEmpty() || !batch.getCompletions().isEmpty())throw new IOException("Invalid header");
+        boolean redact=receiver!=null && receiver.getPolicies()!=null && receiver.getPolicies().block(batch);
         var builder=new PackedBatch.Builder(batch,split);
         for(int i=0;i<n;i++){
             String line=in.readLine();
@@ -114,6 +115,7 @@ final class FastIngestion implements AutoCloseable {
                     EventRecord event=JSON.treeToValue(data,EventRecord.class);
                     if(!data.has("threadName"))event.setThreadName(null);
                     if(!data.has("timestamp"))event.setTimestamp(batch.getStatusObservedAt());
+                    if(redact) com.dlz.lens.protocol.transport.ParameterPolicy.strip(event);
                     builder.event(event);
                 }
                 case "completion" -> builder.completion(JSON.treeToValue(row.required("data"),TraceCompletion.class));
@@ -150,9 +152,9 @@ final class FastIngestion implements AutoCloseable {
                     PackedBatch.Prepared batch;
                     if(ndjson){
                         BufferedReader r=reader(in);
-                        batch=lines(r,service.split());
+                        batch=lines(r,service.split(),service);
                         if(batch==null || r.readLine()!=null)throw new IOException();
-                    }else batch=PackedBatch.prepare(JSON.readValue(read(in),EventBatch.class),service.split());
+                    }else batch=PackedBatch.prepare(service.enforce(JSON.readValue(read(in),EventBatch.class)),service.split());
                     if(batch.count()>reserved)throw new IOException("Count mismatch");
                     submit(batch,result);
                 }catch(TooLarge size){result.setResult(reject(413));}
@@ -253,7 +255,7 @@ final class FastIngestion implements AutoCloseable {
             for(Path file:files()){
                 boolean complete=true;
                 try(var r=reader(Files.newInputStream(file))){
-                    for(PackedBatch.Prepared batch;(batch=lines(r,service.split()))!=null;){
+                    for(PackedBatch.Prepared batch;(batch=lines(r,service.split(),service))!=null;){
                         var ack=new DeferredResult<ResponseEntity<EventAcknowledgement>>();
                         submit(batch,ack);
                         for(int i=0;!ack.hasResult() && i<300;i++)Thread.sleep(10);

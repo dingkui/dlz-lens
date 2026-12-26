@@ -31,6 +31,7 @@ public final class ConsoleSecurityFilter extends OncePerRequestFilter {
     private final String basePath;
     private final ConsoleAccessControl accessControl;
     private final Set<String> allowedOrigins;
+    private final ConsoleSettings settings;
     private final String ingestionToken;
     private final String mcpToken;
     private final String writer;
@@ -46,6 +47,7 @@ public final class ConsoleSecurityFilter extends OncePerRequestFilter {
         this.basePath = normalizePath(properties.getPath());
         this.accessControl = new ConsoleAccessControl(properties);
         this.allowedOrigins = new HashSet<>(Arrays.asList(properties.getAllowedOrigins()));
+        this.settings=properties.settings();
         this.ingestionToken = properties.getIngestionToken();
         this.mcpToken = mcpToken;
     }
@@ -65,6 +67,7 @@ public final class ConsoleSecurityFilter extends OncePerRequestFilter {
         boolean writing = path.equals(basePath + "/mcp/knowledge")
                 || (request.getHttpServletMapping()!=null && "lensKnowledge".equals(request.getHttpServletMapping().getServletName()));
         if (writing || path.equals(basePath + "/mcp") || (basePath + "/mcp").equals(request.getServletPath())) {
+            if(!writing && !settings.mcp().enabled()) { writeError(response,503,"MCP disabled");return; }
             String mcpToken = writing ? writer : this.mcpToken;
             if (mcpToken == null || mcpToken.isBlank()) { writeError(response, 503, "MCP token is not configured"); return; }
             String auth = request.getHeader("Authorization");
@@ -89,7 +92,7 @@ public final class ConsoleSecurityFilter extends OncePerRequestFilter {
             }
             filterChain.doFilter(request, response); return;
         }
-        if (path.equals(basePath + "/api/ingest/v1/files") || path.equals(basePath + "/api/ingest/v1/events") || path.equals(basePath + "/api/ingest/v1/entries")) {
+        if (path.equals(basePath + "/api/ingest/v1/heartbeat") || path.equals(basePath + "/api/ingest/v1/files") || path.equals(basePath + "/api/ingest/v1/events") || path.equals(basePath + "/api/ingest/v1/entries")) {
             if (!isAgentAuthorized(request)) {
                 writeError(response, HttpServletResponse.SC_UNAUTHORIZED, "agent authentication required");
                 return;

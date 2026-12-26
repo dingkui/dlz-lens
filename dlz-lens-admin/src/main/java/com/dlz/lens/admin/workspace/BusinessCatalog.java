@@ -25,6 +25,9 @@ import java.util.function.Supplier;
  */
 @Slf4j
 public final class BusinessCatalog {
+    private volatile Workbench workbench;
+    void bindWorkbench(Workbench value) {workbench=value;}
+    public Workbench workbench() {return workbench;}
     private static final String NS = "business-entry-v1";
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final int MAX = 20000;
@@ -172,8 +175,12 @@ public final class BusinessCatalog {
         return e.method+" "+e.route+" "+or(e.handler,"")+" "+e.appName+" "+
                 (k==null ? "" : k.title()+" "+k.keywords()+" "+k.description());
     }
-    private synchronized void removeApplication(String app) {
-        var entries = bindings.values().stream().filter(e -> app.equals(e.appName)).toList();
+    private synchronized void removeApplication(String app) { removeBuild(app,null); }
+    boolean hasBuild(String app,String build) {
+        return bindings.values().stream().anyMatch(e->app.equals(e.appName) && build.equals(e.buildId));
+    }
+    synchronized void removeBuild(String app,String build) {
+        var entries = bindings.values().stream().filter(e -> app.equals(e.appName) && (build==null || build.equals(e.buildId))).toList();
         if (db != null) synchronized (db) {
             db.transaction(() -> {
                 for (Entry e : entries) {
@@ -382,7 +389,7 @@ public final class BusinessCatalog {
                 for(String path:e.paths) {
                     var matching=list.stream().filter(t->path.equals(t.getCatalogPathId())).toList();
                     if(!str(q,"instanceId").isEmpty() && matching.isEmpty()) continue;
-                    result.add(Map.of("entryId",e.entryId,"buildId",e.buildId,"pathId",path,
+                    result.add(Map.of("entryId",e.entryId,"buildId",e.buildId,"pathId",path,"storyId",ExecutionView.key(e.entryId,path),
                             "origin","OBSERVED","sampleCount",matching.size(),"examples",
                             matching.stream().map(RequestTrace::getStoryInstanceId).filter(Objects::nonNull).limit(3).toList()));
                 }
@@ -465,6 +472,7 @@ public final class BusinessCatalog {
 
     public synchronized Map<String,Object> write(String tool, Map<String,Object> q, String allowedApp) {
         if(allowedApp.isBlank() || !allowedApp.equals(required(q,"appName"))) throw new IllegalArgumentException();
+        if(q.containsKey("storyId") && workbench!=null) return workbench.notes.proposal(tool,q);
         if(tool.equals("sync_entrypoints")) {
             Object input=q.get("entries");
             if(!(input instanceof List<?> entries) || entries.isEmpty() || entries.size()>50)

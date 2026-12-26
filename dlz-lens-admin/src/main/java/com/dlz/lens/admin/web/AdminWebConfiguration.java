@@ -81,6 +81,26 @@ public class AdminWebConfiguration implements WebMvcConfigurer {
     }
 
     @Bean
+    public com.dlz.lens.admin.workspace.Workbench lensWorkbench(AdminEventProcessor collector,
+            ObjectProvider<EvidencePersistence> persistence,ObjectProvider<com.dlz.lens.admin.workspace.BusinessCatalog> catalog) {
+        var storage=persistence.getIfAvailable();
+        var db=storage==null?null:storage.getDatabase();
+        if(db==null || System.getenv("DLZ_LENS_PASSWORD")!=null && System.getenv("DLZ_LENS_MANAGED_PASSWORD")==null)
+            properties.setManagedPassword(false);
+        properties.settings().initialize(db,properties.getUsername(),properties.isManagedPassword());
+        return new com.dlz.lens.admin.workspace.Workbench(collector,properties,db,catalog.getIfAvailable());
+    }
+
+    @Bean
+    public com.dlz.lens.admin.api.WorkbenchController lensWorkbenchController(com.dlz.lens.admin.workspace.Workbench wb,
+            ObjectProvider<EventIngestionService> service,ObjectProvider<SqlWebSocketHandler> sockets,
+            @org.springframework.beans.factory.annotation.Value("${dlz.lens.mcp.read-token:}") String token) {
+        var ingestion=service.getIfAvailable();
+        if(ingestion!=null) ingestion.configurePolicies(properties.getSlowRequestThresholdMs());
+        return new com.dlz.lens.admin.api.WorkbenchController(wb,properties,ingestion,sockets,!token.isBlank());
+    }
+
+    @Bean
     public ConsoleController dlzConsoleController(AdminEventProcessor collector,
                                                    ObjectProvider<SqlWebSocketHandler> wsHandlerProvider) {
         return new ConsoleController(collector.getStorage(), properties, wsHandlerProvider, collector);
@@ -168,7 +188,7 @@ public class AdminWebConfiguration implements WebMvcConfigurer {
     public void addViewControllers(ViewControllerRegistry registry) {
         String path = normalizedPath();
         registry.addViewController(path).setViewName("redirect:" + path + "/");
-        registry.addViewController(path + "/").setViewName("forward:" + path + "/index.html");
+        registry.addViewController(path + "/").setViewName("forward:" + path + "/workbench.html");
     }
 
     private String normalizedPath() {

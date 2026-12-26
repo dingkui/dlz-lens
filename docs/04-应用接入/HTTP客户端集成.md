@@ -19,7 +19,7 @@ HTTP 出站调用采集插件。
 <dependency>
     <groupId>top.dlzio</groupId>
     <artifactId>dlz-lens-http</artifactId>
-    <version>0.9.1</version>
+    <version>0.9.2</version>
 </dependency>
 ```
 
