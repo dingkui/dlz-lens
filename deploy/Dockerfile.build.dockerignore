@@ -1,0 +1,7 @@
+**
+!LICENSE
+!pom.xml
+!dlz-lens-*/pom.xml
+!dlz-lens-plugins/*/pom.xml
+!dlz-lens-protocol/src/main/**
+!dlz-lens-admin/src/main/**

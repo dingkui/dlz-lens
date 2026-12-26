@@ -1,0 +1,16 @@
+FROM maven:3.9-eclipse-temurin-17 AS build
+WORKDIR /source
+# Dockerfile.build.dockerignore limits this context to reactor POMs, the license and production sources.
+COPY . .
+RUN --mount=type=cache,id=dlz-lens-admin-m2,target=/root/.m2/repository,sharing=locked \
+    mvn -B -ntp -Padmin -pl dlz-lens-admin -am -Dmaven.test.skip=true package
+
+FROM dlz4/jre17
+WORKDIR /app
+USER root
+RUN mkdir -p /app/data && chown 10001:10001 /app/data
+COPY --from=build /source/dlz-lens-admin/target/dlz-lens-admin-*.jar /app/admin.jar
+USER 10001:10001
+VOLUME ["/app/data"]
+EXPOSE 8090
+ENTRYPOINT ["java", "-jar", "/app/admin.jar"]

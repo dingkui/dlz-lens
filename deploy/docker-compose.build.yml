@@ -1,0 +1,31 @@
+# 在仓库根目录执行 docker compose -f deploy/docker-compose.build.yml up -d --wait
+name: dlz-lens-build
+services:
+  admin:
+    image: "${LENS_BUILD_IMAGE:-dlz-lens-admin:0.9.2-local}"
+    pull_policy: build
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.build
+    restart: unless-stopped
+    stop_grace_period: 45s
+    ports:
+      - "${LENS_BIND_ADDRESS:-127.0.0.1}:${LENS_HOST_PORT:-8090}:8090"
+    volumes:
+      - "${LENS_BUILD_DATA_DIR:-lens-data}:/app/data"
+    # 未设置的凭据交由 Admin 使用本机试用默认值，显式设置时从运行环境或 .env 读取。
+    environment:
+      - DLZ_LENS_USERNAME
+      - DLZ_LENS_PASSWORD
+      - DLZ_LENS_MANAGED_PASSWORD
+      - DLZ_LENS_TOKEN
+      - DLZ_LENS_MCP_READ_TOKEN
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-T", "3", "-O", "/dev/null", "http://127.0.0.1:8090/lens/"]
+      interval: 15s
+      timeout: 5s
+      start_period: 40s
+      retries: 5
+
+volumes:
+  lens-data:

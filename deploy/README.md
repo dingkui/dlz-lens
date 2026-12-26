@@ -1,5 +1,27 @@
 # DLZ Lens 0.9.2 部署与构建
 
+## 一条命令从源码编译并启动
+
+在 **dlz-lens 仓库根目录**运行以下命令。使用带 BuildKit 的 Docker 和 Docker Compose V2 或更新版本，宿主机无需安装 Maven 和 JDK。
+
+```bash
+docker compose -f deploy/docker-compose.build.yml up -d --wait
+```
+
+[源码版 Compose](docker-compose.build.yml) 通过 [多阶段 Dockerfile](Dockerfile.build) 在 Maven 和 JDK 17 容器中编译协议与 Admin 模块，跳过测试。运行镜像只复制可执行 JAR，使用 UID 10001 启动。首次构建需要下载基础镜像和 Maven 依赖。修改源码后重新运行同一条命令即可，BuildKit 会复用 Maven 依赖缓存。
+
+打开 [Lens 工作台](http://127.0.0.1:8090/lens/)。默认镜像名为 `dlz-lens-admin:0.9.2-local`，可用 `LENS_BUILD_IMAGE` 指定其他名称。只构建、查看日志和停止服务的命令分别如下。
+
+```bash
+docker compose -f deploy/docker-compose.build.yml build admin
+docker compose -f deploy/docker-compose.build.yml logs -f admin
+docker compose -f deploy/docker-compose.build.yml down
+```
+
+源码版默认使用独立的命名卷 `dlz-lens-build_lens-data`，普通 `down` 会保留数据。需要挂载宿主机目录时设置 `LENS_BUILD_DATA_DIR=./data-build`，相对路径从 `deploy/` 开始计算。Linux 目录需允许 UID 10001 读写。原有 [镜像版 Compose](docker-compose.yml) 仍使用 `LENS_DATA_DIR`。如果两套服务并行运行，请为源码版指定空闲的 `LENS_HOST_PORT`，并保持数据目录独立。
+
+两个 Compose 文件均可从运行环境或 `deploy/.env` 读取下方的账号、令牌和端口配置。只下载单个 Compose 文件部署时请选择镜像版。
+
 ## 直接使用 Docker 镜像
 
 本机试用可直接运行以下命令，无需安装 Maven 或 JDK。
@@ -30,7 +52,7 @@
 
 ## 源码构建镜像
 
-镜像未发布时，从源码仓库根目录执行以下命令，再回到 deploy 启动。
+如需在宿主机运行 Maven 测试并手动打包发布镜像，在源码仓库根目录执行以下命令，再回到 deploy 使用镜像版 Compose 启动。
 
     mvn -Padmin -pl dlz-lens-admin -am clean package
     docker build -f deploy/Dockerfile -t dlz4/dlz-lens-admin:0.9.2 .

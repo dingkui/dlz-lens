@@ -15,7 +15,13 @@
 
 ## 1. 启动 Admin
 
-以下方式二选一。如果镜像仓库还没有对应标签，可以先[从源码构建镜像](deploy/README.md#源码构建镜像)。
+**已有源码**时，在仓库根目录运行[源码版 Compose](deploy/docker-compose.build.yml)。Docker 会编译 Admin、构建本地镜像并等待服务就绪。宿主机无需安装 JDK 或 Maven。
+
+```bash
+docker compose -f deploy/docker-compose.build.yml up -d --wait
+```
+
+**已有发布镜像**时，可以直接运行下面的命令。三种启动方式任选一种。
 
 ```bash
 docker run -d --name dlz-lens-admin -p 127.0.0.1:8090:8090 -v dlz-lens-data:/app/data dlz4/dlz-lens-admin:0.9.2
