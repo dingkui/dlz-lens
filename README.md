@@ -30,6 +30,8 @@ docker compose up -d
 打开 [Lens 控制台](http://127.0.0.1:8090/lens/)，用 `lens` / `dlz2026` 登录。控制台暂时没有业务记录是正常的。
 
 > **仅限本机试用。** 控制台密码、上报 Token、MCP 只读 Token 默认均为 `dlz2026`。Admin 启动后会对每个仍在使用默认值的凭据输出一条 WARN。接入真实数据前，请分别设置 `DLZ_LENS_PASSWORD`、`DLZ_LENS_TOKEN` 和 `DLZ_LENS_MCP_READ_TOKEN`，使用三个不同的值。客户端只需要上报 Token。
+>
+> **SQL 数据范围。** 新客户端默认上报绑定值和内联常量，运行记录的执行时间线可直接复制还原的 SQL。生产数据可能进入缓冲文件与明细库。要隐藏这些值，在业务应用同时设置 `DLZ_LENS_CAPTURE_PARAMETERS=false` 和 `DLZ_LENS_MASK_SQL_LITERALS=true` 后重启。
 
 ## 2. 接入 Spring Boot
 

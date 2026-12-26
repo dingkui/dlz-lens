@@ -36,6 +36,27 @@ class LensClientAutoConfigurationTest {
     }
 
     @Test
+    void sqlCaptureDefaultsCanBeDisabledForAnyServer() {
+        assertSqlCaptureConfiguration("http://localhost:8090");
+        assertSqlCaptureConfiguration("https://lens.example.org");
+    }
+
+    private void assertSqlCaptureConfiguration(String url) {
+        WebApplicationContextRunner app = runner.withPropertyValues("dlz.lens.enabled=true",
+                "dlz.lens.server-url=" + url, "dlz.lens.token=test-token");
+        app.run(context -> {
+            com.dlz.lens.client.config.CaptureConfig config = context.getBean(com.dlz.lens.client.capture.ClientCaptureRuntime.class).getConfig();
+            assertThat(config.isCaptureParameters()).isTrue();
+            assertThat(config.isMaskSqlLiterals()).isFalse();
+        });
+        app.withPropertyValues("dlz.lens.capture-parameters=false", "dlz.lens.mask-sql-literals=true").run(context -> {
+            com.dlz.lens.client.config.CaptureConfig config = context.getBean(com.dlz.lens.client.capture.ClientCaptureRuntime.class).getConfig();
+            assertThat(config.isCaptureParameters()).isFalse();
+            assertThat(config.isMaskSqlLiterals()).isTrue();
+        });
+    }
+
+    @Test
     void clientConfigurationIsApplied() {
         runner.withPropertyValues(
                         "dlz.lens.enabled=true",

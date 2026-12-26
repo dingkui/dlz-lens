@@ -14,12 +14,12 @@ import java.util.regex.Pattern;
  *
  * <p>设计思路：默认保留“诊断形状”而去除具体值，宁可少信息也不泄露敏感数据。主要规则：</p>
  * <ul>
- *   <li>SQL：默认把字符串字面量与数字字面量替换为 {@code ?}（maskSqlLiterals），并清理敏感赋值、限长；</li>
+ *   <li>SQL：开启字面量掩码后把字符串字面量与数字字面量替换为 {@code ?}（maskSqlLiterals），并清理敏感赋值、限长；</li>
  *   <li>HTTP：URL 清理用户凭据、query 参数值（保留参数名）与 fragment；只保留响应头白名单
  *       （content-type / content-length / accept）并再次脱敏；</li>
  *   <li>Redis：只保留命令名 + 掩码；key 指纹必须是 64 位十六进制，否则丢弃；</li>
  *   <li>MQ：只保留第一个 token + 掩码；</li>
- *   <li>参数：默认输出 {@code [masked] xN}；仅当 captureParameters=true 时保留清理后的值；
+ *   <li>参数：默认保留清理后的 SQL 绑定值，关闭 captureParameters 后输出 {@code [masked] xN}；
  *       {@code MaskedValue} 永远不还原真实值；captureBoundSql=true 时才回填并脱敏 bound SQL；</li>
  *   <li>异常图：最多 8 个节点；校验 parentIndex/relation 合法性，孤立节点降级为 root；消息、类型、栈帧
  *       字段都清理并限长，栈帧数受 maxStackFrames 限制；</li>
@@ -179,6 +179,7 @@ public final class DefaultLensSanitizer implements LensSanitizer {
         Object[] raw = record.getParamArray();
         List<SqlParameter> existing = record.getParameters();
         int count = raw != null ? raw.length : (existing == null ? 0 : existing.size());
+        boolean capture = config.isCaptureParameters() && record.getType() != null && record.getType().isSql();
         List<SqlParameter> sanitized = new ArrayList<>(count);
 
         for (int i = 0; i < count; i++) {
@@ -191,14 +192,14 @@ public final class DefaultLensSanitizer implements LensSanitizer {
                     : existing.get(i).getType();
             SqlParameter parameter = new SqlParameter();
             parameter.setType(type);
-            parameter.setValue(config.isCaptureParameters() && !alreadyMasked
+            parameter.setValue(capture && !alreadyMasked
                     ? sanitizeValue(value)
                     : MASK);
             sanitized.add(parameter);
         }
 
         record.setParameters(sanitized);
-        record.setParams(count == 0 ? null : (config.isCaptureParameters()
+        record.setParams(count == 0 ? null : (capture
                 ? renderValues(sanitized)
                 : MASK + " x" + count));
         if (config.isCaptureBoundSql()) {

@@ -20,7 +20,7 @@ dlz:
     app-name: lens-remote-boot3-demo
     build-version: remote-boot3-v1
     server-url: ${DLZ_LENS_SERVER_URL:http://localhost:8090}
-    token: ${DLZ_LENS_TOKEN:}
+    token: ${DLZ_LENS_TOKEN:dlz2026}
     spool-enabled: true
     spool-path: ${lens.demo.data-directory:target/data}/boot3-spool
     spool-max-bytes: 10485760

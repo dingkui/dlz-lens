@@ -48,6 +48,17 @@ class InvestigationMvcTest {
             mvc.perform(get(path+"case-sql").session(session()).param("storyInstanceId","onsite"))
                 .andExpect(status().isOk()).andExpect(header().string("Cache-Control","no-store"))
                 .andExpect(jsonPath("$[0].statement.sql").value("select '?' as label, 'O''Brien', 42, NULL /* ? */"));
+            var timeline = MockMvcBuilders.standaloneSetup(
+                    new ConsoleController(collector.getStorage(), props, null, collector))
+                    .addPlaceholderValue("dlz.lens.path", "/diagnostics").addFilters(new ConsoleSecurityFilter(props)).build();
+            String detailPath = "/diagnostics/api/v2/story-instances/onsite";
+            timeline.perform(get(detailPath).header("X-Lens-Case-Sql", "true")).andExpect(status().isUnauthorized());
+            timeline.perform(get(detailPath).session(session())).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.caseSql").doesNotExist());
+            timeline.perform(get(detailPath).session(session()).header("X-Lens-Case-Sql", "true"))
+                    .andExpect(status().isOk()).andExpect(header().string("Cache-Control","no-store"))
+                    .andExpect(jsonPath("$.caseSql.evt.sql").value("select '?' as label, 'O''Brien', 42, NULL /* ? */"))
+                    .andExpect(jsonPath("$.instance.records[0].caseSql").doesNotExist());
             var response=mvc.perform(get(path+"preview").session(session()).param("storyInstanceId","onsite"))
                 .andExpect(status().isOk()).andReturn().getResponse();
             org.assertj.core.api.Assertions.assertThat(response.getContentAsString()).contains("onsite").doesNotContain("Brien");

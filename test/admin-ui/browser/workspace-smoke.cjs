@@ -13,10 +13,13 @@ const record = {id: 'http-event', type: 'HTTP', operationType: 'HTTP', sql: 'GET
     sourceAnchors: {anchors: [{...caller, role: 'BUSINESS_CALLER', confidence: 1}]},
     httpDetails: {method: 'GET', url: 'https://inventory.test/check?token=[masked]', statusCode: 504, requestHeaders: {'accept': 'application/json'}, responseHeaders: {'content-type': 'application/json'}, requestBodyBytes: 0, responseBodyBytes: -1},
     exceptionDetails: [{type: 'java.io.IOException', message: 'upstream unavailable', relation: 'ROOT', stack: [caller]}]};
+const timelineStatement = "select 'O''Brien', '<img src=x onerror=window.XSS=1>', " + "1234567890, ".repeat(12) + "42 as last_value";
 const trace = {appName:'orders',instanceId:'node-1',traceId: 'request-1', storyInstanceId: 'request-1', distributedTraceId: 'distributed-1', requestMethod: 'GET', requestUrl: '/orders',
     routeTemplate: '/orders', startTime: 900, totalCostMs: 350, httpStatus: 500, sqlCount: 0, hasError: true, hasTxHttpRisk: true,
     buildId: 'orders:v2:test', completeness: 'COMPLETE', droppedEventCount: 0, records: [
         {...record, methodEventId:'method-1'},
+        {id:'sql-ok', type:'SELECT', operationType:'SELECT', sql:'select ?, ?', methodEventId:'method-1', timestamp:1001, costMs:0},
+        {id:'sql-old', type:'SELECT', operationType:'SELECT', sql:'select ?', methodEventId:'method-1', timestamp:1002, costMs:0},
         {id:'method-1', type:'METHOD', operationType:'BUSINESS_METHOD', sql:'example.OrderService.submit',
          timestamp:1000, costMs:342, success:false, errorType:'example.OrderException'}
     ]};
@@ -52,7 +55,12 @@ const server = http.createServer(async (req, res) => {
     if (route === '/api/digests') return json(res, {digests: []});
     if (route === '/api/investigation/setup') return json(res, {checks: [{key:'capture', label:'采集器', state:'READY', detail:'已运行', action:'调用业务接口'}], recentRequestId:'request-1'});
     if (route === '/api/traces/search') { searchRequests.push(url.searchParams.toString()); return json(res, {applications:["orders","catalog"], traces: retained ? [trace] : [], total: retained ? 1 : 0, retainedCount: retained ? 1 : 0, hasMore: false}); }
-    if (route === '/api/v2/story-instances/request-1') return json(res, {instance: trace, compiledStory: compiled});
+    if (route === '/api/v2/story-instances/request-1') return json(res, {
+        instance: trace, compiledStory: compiled,
+        caseSql: req.headers['x-lens-case-sql'] === 'true' ? {
+            'sql-ok': {sql:timelineStatement}, 'sql-old': {unavailable:'参数未采集'}
+        } : undefined
+    });
     if (route === '/api/records/http-event') return json(res, record);
     if (route === '/api/saved-stories' && req.method === 'POST') { saved = {savedId: id, savedAt: Date.now(), title: JSON.parse(body).title || '故障证据', instance: trace}; return json(res, saved, 201); }
     if (route === '/api/saved-stories') return json(res, {savedStories: saved ? [{...trace, savedId: id, title: saved.title, savedAt: saved.savedAt}] : [], capacity: 100});
@@ -157,6 +165,22 @@ const server = http.createServer(async (req, res) => {
         assert.equal(await page.locator('.timeline-event').first().getAttribute('data-record-id'), 'method-1');
         assert.match(await page.locator('.timeline-event').first().innerText(), /OrderService.submit/);
         assert.match(await page.locator('.timeline-event').last().innerText(), /↳/);
+        const sql = page.locator('.timeline-event[data-record-id="sql-ok"]');
+        const old = page.locator('.timeline-event[data-record-id="sql-old"]');
+        assert.equal(await sql.locator('code').textContent(), timelineStatement);
+        assert.equal(await sql.locator('img').count(), 0);
+        assert.match(await old.innerText(), /仅模板.*参数未采集/);
+        assert.equal(await old.locator('.copy-statement').count(), 0);
+        await page.evaluate(() => Object.defineProperty(navigator, 'clipboard',
+            {configurable:true, value:{writeText: async value => {window.copiedStatement=value;}}}));
+        await sql.getByRole('button', {name:'复制 SQL'}).click();
+        assert.equal(await page.evaluate(() => window.copiedStatement), timelineStatement);
+        assert.equal(await page.locator('#detailOverlay.open').count(), 0);
+        await sql.locator('.event-time').click();
+        await page.locator('#detailOverlay.open').waitFor();
+        assert.equal(await page.locator('#detailBody .sql-full').textContent(), timelineStatement);
+        await page.locator('#detailClose').click();
+        await page.evaluate(() => delete navigator.clipboard);
         await page.locator('.time-coverage').getByText(/50 ms 未归因/).waitFor();
         await page.locator('[data-evidence-event="http-event"]').first().click();
         await page.locator('#detailBody').getByText('HTTP 专用详情', {exact: true}).waitFor();

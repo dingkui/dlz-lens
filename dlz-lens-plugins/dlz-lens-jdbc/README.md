@@ -7,7 +7,7 @@ JDBC SQL、调用来源与事务事实采集插件。完整构建、配置和运
 1. **通用拦截，不绑定连接池**：只依赖 JDBC 接口，通过 JDK 动态代理包装 DataSource → Connection → Statement，对 Hikari、Druid、Tomcat JDBC 等连接池无侵入。
 2. **SQL 只采一次**：真实 SQL 执行由本插件记录；MyBatis 等上层框架插件只通过 `SemanticContext` 补充 `MapperLocation`，不重复产生事件。
 3. **以真实执行时刻为准**：参数在 `setXxx` 时收集、执行时快照；SQL 执行耗时用单调时钟测量，异常原样抛出。
-4. **默认保护参数隐私**：未开启参数采集时只保留 `MaskedValue`（类型名）；流、Blob、Clob、Array 等大对象一律只记录占位字符串。
+4. **参数采集**。默认记录 SQL 绑定参数，可显式关闭。流、Blob、Clob、Array 等只记录类型。
 5. **事务边界独立建模**：`setAutoCommit(false)`、`commit`、`rollback`、保存点回滚分别产生 `ExecuteType.TX` 事件，并以 `transactionId` 关联同事务内的 SQL 事件。
 6. **采集失败不影响业务**：包装或记录任一环节异常都只上报 `captureFailed("jdbc")`，并回退为原始对象或原始结果。
 

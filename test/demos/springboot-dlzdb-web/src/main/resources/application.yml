@@ -26,6 +26,17 @@ dlz:
       show-run-sql: false
       show-caller: false
       show-result: false
+  lens:
+    enabled: true
+    app-name: dlzdb-web
+    build-version: v1
+    server-url: ${DLZ_LENS_SERVER_URL:http://localhost:8090}
+    token: ${DLZ_LENS_TOKEN:dlz2026}
+    spool-enabled: true
+    spool-path: ${lens.demo.data-directory:target/data}/lens-spool
+    spool-max-bytes: 10485760
+    transport-flush-interval-ms: 200
+    include-packages: [com.dlz.demo]
 
 server:
   address: 127.0.0.1

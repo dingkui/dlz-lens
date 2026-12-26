@@ -6,13 +6,19 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 /**
- * 控制台专用 SQL 导出记录：根据模板与已采集参数重建单条可展示 SQL，但绝不执行 SQL、绝不插值未知或已掩码值。
+ * 控制台时间线与单次现场导出的 SQL 记录：根据模板与已采集参数重建单条可展示 SQL，但绝不执行 SQL、绝不插值未知或已掩码值。
  *
  * <p>安全规则：遇到 [masked]、截断、二进制、NUL、敏感字段名（password/token 等）、数据库方言转义或占位符不匹配时返回 unavailable 原因，而不是猜测结果。</p>
  */
 public record CaseSql(String sql, String unavailable) {
+    private static final Pattern PLACEHOLDER = Pattern.compile("\\[(stream|blob|clob|nclob|ref|rowid|array|sqlxml)\\]");
     private static final Pattern NUMBER = Pattern.compile("[+-]?\\d+(\\.\\d+)?([eE][+-]?\\d+)?");
     private static final Pattern SENSITIVE = Pattern.compile("(?i)\\b(password|passwd|pwd|secret|token|authorization|cookie|session_id|api_key|access_key)\\b");
+
+    /** Read the binding captured before the normal query view was sanitized. */
+    public static CaseSql retained(SqlRecord record) {
+        return record.caseSql != null ? record.caseSql : unavailable("未保留此现场的 SQL 参数");
+    }
 
     public static CaseSql capture(SqlRecord record) {
         if (record.getType()==null || !record.getType().isSql()) return null;
@@ -20,6 +26,37 @@ public record CaseSql(String sql, String unavailable) {
         if (missing(template) || template.isBlank()) return unavailable("SQL 已脱敏或截断");
         if (SENSITIVE.matcher(template).find()) return unavailable("涉及敏感字段");
         List<SqlParameter> args=record.getParameters()==null ? List.of() : record.getParameters();
+        if (template.endsWith(" /* batch */")) return batch(record, template, args);
+        return bind(template, args);
+    }
+
+    private static CaseSql batch(SqlRecord record, String template, List<SqlParameter> args) {
+        String prefix = "JDBC_BATCH_SIZE=";
+        int count = 0;
+        if (record.getTags() != null) {
+            for (String tag : record.getTags()) {
+                if (tag == null || !tag.startsWith(prefix)) continue;
+                try { count = Integer.parseInt(tag.substring(prefix.length())); }
+                catch (NumberFormatException ignored) { return unavailable("批次大小无效"); }
+            }
+        }
+        if (count <= 0 || count > 256 || args.isEmpty() || args.size() % count != 0 || !record.isSuccess())
+            return unavailable("缺少完整的批处理参数或执行结果");
+        String sql = template.substring(0, template.length() - " /* batch */".length());
+        int width = args.size() / count;
+        StringBuilder script = new StringBuilder();
+        for (int start = 0; start < args.size(); start += width) {
+            CaseSql row = bind(sql, args.subList(start, start + width));
+            if (row.sql == null) return row;
+            if (script.length() > 0) script.append('\n');
+            script.append(row.sql);
+            if (!row.sql.stripTrailing().endsWith(";")) script.append("\n;");
+            if (script.length() > 256 * 1024) return unavailable("批处理 SQL 超出展示上限");
+        }
+        return new CaseSql(script.toString(), null);
+    }
+
+    private static CaseSql bind(String template, List<SqlParameter> args) {
         StringBuilder out=new StringBuilder();
         int index=0;
         char quote=0;
@@ -61,6 +98,7 @@ public record CaseSql(String sql, String unavailable) {
 
     private static boolean missing(String value) {
         return value==null || value.contains("[masked]") || value.startsWith("[binary:") ||
+                PLACEHOLDER.matcher(value).matches() ||
                 value.endsWith("...") || value.indexOf('\0')>=0;
     }
     private static CaseSql unavailable(String message) { return new CaseSql(null,message); }
@@ -74,7 +112,7 @@ public record CaseSql(String sql, String unavailable) {
             case "Integer","Long","Short","Byte","Double","Float","BigInteger","BigDecimal" ->
                     NUMBER.matcher(v).matches()?v:null;
             case "Boolean" -> "true".equals(v)?"TRUE":"false".equals(v)?"FALSE":null;
-            case "String","Character","UUID","Timestamp","Time","LocalTime","LocalDate","LocalDateTime" ->
+            case "String","Character","UUID","Timestamp","Time","LocalTime","LocalDate","LocalDateTime","OffsetDateTime","Instant" ->
                     v.contains("\\")?null:"'"+v.replace("'","''")+"'";
             case "Date" -> v.matches("\\d{4}-\\d{2}-\\d{2}")?"'"+v+"'":null;
             default -> null;

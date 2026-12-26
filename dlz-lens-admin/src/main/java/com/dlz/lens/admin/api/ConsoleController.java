@@ -9,6 +9,8 @@ import com.dlz.lens.admin.model.SqlRecord;
 import com.dlz.lens.admin.security.ConsoleAccessControl;
 import com.dlz.lens.admin.storage.InMemoryStorage;
 import com.dlz.lens.admin.ws.SqlWebSocketHandler;
+import com.dlz.lens.admin.workspace.CaseSql;
+import com.dlz.lens.admin.workspace.EvidenceQueryService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.ObjectProvider;
@@ -305,10 +307,26 @@ public class ConsoleController {
     }
 
     @GetMapping("${dlz.lens.path:/lens}/api/v2/story-instances/{storyInstanceId}")
-    public ResponseEntity<Map<String, Object>> getStoryInstance(@PathVariable String storyInstanceId,
-                                                                HttpSession session) {
+    public ResponseEntity<Map<String, Object>> getStoryInstance(
+            @PathVariable String storyInstanceId,
+            @RequestHeader(name = "X-Lens-Case-Sql", defaultValue = "false") boolean includeSql,
+            HttpSession session) {
         if (!isAuthenticated(session)) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        try { return ResponseEntity.ok(new com.dlz.lens.admin.workspace.EvidenceQueryService(collector).get(storyInstanceId)); }
+        try {
+            var result = new EvidenceQueryService(collector).get(storyInstanceId);
+            if (!includeSql) return ResponseEntity.ok(result);
+            // The authenticated timeline opts in. Keep values out of regular events, saved stories and MCP.
+            RequestTrace trace = (RequestTrace) result.get("instance");
+            Map<String, CaseSql> statements = new LinkedHashMap<>();
+            synchronized (trace) {
+                for (SqlRecord record : trace.getRecords()) {
+                    if (record.getId() != null && record.getType() != null && record.getType().isSql())
+                        statements.put(record.getId(), CaseSql.retained(record));
+                }
+            }
+            result.put("caseSql", statements);
+            return ResponseEntity.ok(result); // ConsoleSecurityFilter supplies Cache-Control: no-store.
+        }
         catch (com.dlz.lens.admin.workspace.InvestigationService.EvidenceNotFoundException missing) { return ResponseEntity.notFound().build(); }
     }
 

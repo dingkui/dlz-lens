@@ -57,7 +57,7 @@ Spring 与 Servlet 桥接位于两个 Starter，共用 client 运行时；本聚
 ### 5. 数据最小化与隐私边界
 
 - HTTP 只记录头部白名单（`content-type`、`content-length`、`accept`），绝不读取请求/响应体，也不采集 Authorization / Cookie；URL 截断到 2000 字符；
-- JDBC 默认只记录 `MaskedValue`（类型名），开启 `captureParameters` 才保留真实参数；流、Blob、Clob 等只记录占位字符串；
+- JDBC 默认采集 SQL 绑定参数。关闭 `captureParameters` 后只保留类型。流和大对象只记录占位信息。
 - Redis 永不存储原始 key、value、参数与返回体，只存单个 key 的加盐 HMAC-SHA256 指纹；
 - 日志只采集不可变的日志模板，不采集格式化参数与 MDC。
 

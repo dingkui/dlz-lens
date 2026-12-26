@@ -28,8 +28,8 @@ import java.util.TreeMap;
  *       显式转发便于精确覆盖不同 JDBC 驱动可能调用的重载方法；</li>
  *   <li>参数在 {@code setXxx} 时记录到 {@code params}（按参数下标 TreeMap），执行时通过 {@code snapshotParams()}
  *       生成按位排列的 {@code Object[]} 放入 {@link CaptureRecord#setParamArray}；</li>
- *   <li>隐私保护：默认只保存 {@link MaskedValue}（仅类型名），只有 {@code collector.captureParameters()} 为 true
- *       或调用方显式传入 {@link MaskedValue} 时才保留真实值；流/Blob/Clob 等大对象统一以占位字符串记录；</li>
+ *   <li>开启参数采集时记录 SQL 绑定值。关闭时只保存 {@link MaskedValue} 类型占位。
+ *       显式传入的掩码和流、Blob、Clob 等大对象始终保留类型占位。</li>
  *   <li>Mapper 来源：构造时优先读取 {@link SemanticContext#getMapperLocation()} 并快照保存，
  *       记录时优先取当前语义上下文中的位置，确保 MyBatis 拦截器设置的 Mapper 信息能关联到本次 SQL；</li>
  *   <li>批处理：addBatch 时保存当前参数快照到 {@code batchParams}，executeBatch 结束后清空；</li>
@@ -93,7 +93,12 @@ public class TracingStatement implements PreparedStatement {
     private void recordExecute(String executedSql, long startNanos, boolean success, Throwable error, Integer affectedRows) {
         try {
             CaptureRecord record = collector.newRecord(detectType(executedSql), executedSql, 3);
-            record.setParamArray(snapshotParams());
+            if (executedSql != null && executedSql.endsWith(" /* batch */")) {
+                // Keep a single timing/event but preserve the argument order of every addBatch().
+                record.setParamArray(batchBindings(record));
+            } else {
+                record.setParamArray(snapshotParams());
+            }
             if (affectedRows != null) {
                 record.setAffectedRows(affectedRows);
             }
@@ -186,7 +191,23 @@ public class TracingStatement implements PreparedStatement {
     @Override
     public void addBatch() throws SQLException {
         delegate.addBatch();
-        batchParams.add(snapshotParams());
+        // A 257th entry marks an oversized batch. Never emit just the last binding.
+        if (batchParams.size() <= 256 && collector.captureParameters()) batchParams.add(snapshotParams());
+    }
+
+    private Object[] batchBindings(CaptureRecord record) {
+        if (batchParams.isEmpty() || batchParams.size() > 256) return new Object[0];
+        int width = batchParams.get(0).length;
+        if (width == 0 || width > 1024 / batchParams.size()) return new Object[0];
+        Object[] values = new Object[width * batchParams.size()];
+        int start = 0;
+        for (Object[] row : batchParams) {
+            if (row.length != width) return new Object[0];
+            System.arraycopy(row, 0, values, start, width);
+            start += width;
+        }
+        record.addTag("JDBC_BATCH_SIZE=" + batchParams.size());
+        return values;
     }
 
     /**
@@ -206,6 +227,7 @@ public class TracingStatement implements PreparedStatement {
         if (params.isEmpty()) return new Object[0];
         int maxIndex = params.keySet().stream().mapToInt(Integer::intValue).max().orElse(0);
         Object[] snapshot = new Object[maxIndex];
+        if (params.size() != maxIndex) java.util.Arrays.fill(snapshot, MaskedValue.ofType("unbound"));
         for (Map.Entry<Integer, Object> entry : params.entrySet()) {
             if (entry.getKey() > 0) snapshot[entry.getKey() - 1] = entry.getValue();
         }
@@ -323,33 +345,33 @@ public class TracingStatement implements PreparedStatement {
     @Override public void setObject(int parameterIndex, Object x) throws SQLException { delegate.setObject(parameterIndex, x); setParam(parameterIndex, x); }
     @Override public void setObject(int parameterIndex, Object x, int targetSqlType) throws SQLException { delegate.setObject(parameterIndex, x, targetSqlType); setParam(parameterIndex, x); }
     @Override public void setObject(int parameterIndex, Object x, int targetSqlType, int scale) throws SQLException { delegate.setObject(parameterIndex, x, targetSqlType, scale); setParam(parameterIndex, x); }
-    @Override public void setCharacterStream(int parameterIndex, Reader reader, int length) throws SQLException { delegate.setCharacterStream(parameterIndex, reader, length); setParam(parameterIndex, "[stream]"); }
-    @Override public void setRef(int parameterIndex, Ref x) throws SQLException { delegate.setRef(parameterIndex, x); setParam(parameterIndex, "[ref]"); }
-    @Override public void setBlob(int parameterIndex, Blob x) throws SQLException { delegate.setBlob(parameterIndex, x); setParam(parameterIndex, "[blob]"); }
-    @Override public void setClob(int parameterIndex, Clob x) throws SQLException { delegate.setClob(parameterIndex, x); setParam(parameterIndex, "[clob]"); }
-    @Override public void setArray(int parameterIndex, Array x) throws SQLException { delegate.setArray(parameterIndex, x); setParam(parameterIndex, "[array]"); }
+    @Override public void setCharacterStream(int parameterIndex, Reader reader, int length) throws SQLException { delegate.setCharacterStream(parameterIndex, reader, length); setParam(parameterIndex, MaskedValue.ofType("stream")); }
+    @Override public void setRef(int parameterIndex, Ref x) throws SQLException { delegate.setRef(parameterIndex, x); setParam(parameterIndex, MaskedValue.ofType("ref")); }
+    @Override public void setBlob(int parameterIndex, Blob x) throws SQLException { delegate.setBlob(parameterIndex, x); setParam(parameterIndex, MaskedValue.ofType("blob")); }
+    @Override public void setClob(int parameterIndex, Clob x) throws SQLException { delegate.setClob(parameterIndex, x); setParam(parameterIndex, MaskedValue.ofType("clob")); }
+    @Override public void setArray(int parameterIndex, Array x) throws SQLException { delegate.setArray(parameterIndex, x); setParam(parameterIndex, MaskedValue.ofType("array")); }
     @Override public void setDate(int parameterIndex, Date x, Calendar cal) throws SQLException { delegate.setDate(parameterIndex, x, cal); setParam(parameterIndex, x); }
     @Override public void setTime(int parameterIndex, Time x, Calendar cal) throws SQLException { delegate.setTime(parameterIndex, x, cal); setParam(parameterIndex, x); }
     @Override public void setTimestamp(int parameterIndex, Timestamp x, Calendar cal) throws SQLException { delegate.setTimestamp(parameterIndex, x, cal); setParam(parameterIndex, x); }
     @Override public void setURL(int parameterIndex, URL x) throws SQLException { delegate.setURL(parameterIndex, x); setParam(parameterIndex, x); }
-    @Override public void setRowId(int parameterIndex, RowId x) throws SQLException { delegate.setRowId(parameterIndex, x); setParam(parameterIndex, "[rowid]"); }
+    @Override public void setRowId(int parameterIndex, RowId x) throws SQLException { delegate.setRowId(parameterIndex, x); setParam(parameterIndex, MaskedValue.ofType("rowid")); }
     @Override public void setNString(int parameterIndex, String value) throws SQLException { delegate.setNString(parameterIndex, value); setParam(parameterIndex, value); }
-    @Override public void setNCharacterStream(int parameterIndex, Reader value, long length) throws SQLException { delegate.setNCharacterStream(parameterIndex, value, length); setParam(parameterIndex, "[stream]"); }
-    @Override public void setNClob(int parameterIndex, NClob value) throws SQLException { delegate.setNClob(parameterIndex, value); setParam(parameterIndex, "[nclob]"); }
-    @Override public void setClob(int parameterIndex, Reader reader, long length) throws SQLException { delegate.setClob(parameterIndex, reader, length); setParam(parameterIndex, "[clob]"); }
-    @Override public void setBlob(int parameterIndex, InputStream inputStream, long length) throws SQLException { delegate.setBlob(parameterIndex, inputStream, length); setParam(parameterIndex, "[blob]"); }
-    @Override public void setNClob(int parameterIndex, Reader reader, long length) throws SQLException { delegate.setNClob(parameterIndex, reader, length); setParam(parameterIndex, "[nclob]"); }
-    @Override public void setSQLXML(int parameterIndex, SQLXML xmlObject) throws SQLException { delegate.setSQLXML(parameterIndex, xmlObject); setParam(parameterIndex, "[sqlxml]"); }
-    @Override public void setAsciiStream(int parameterIndex, InputStream x, long length) throws SQLException { delegate.setAsciiStream(parameterIndex, x, length); setParam(parameterIndex, "[stream]"); }
-    @Override public void setBinaryStream(int parameterIndex, InputStream x, long length) throws SQLException { delegate.setBinaryStream(parameterIndex, x, length); setParam(parameterIndex, "[stream]"); }
-    @Override public void setCharacterStream(int parameterIndex, Reader reader, long length) throws SQLException { delegate.setCharacterStream(parameterIndex, reader, length); setParam(parameterIndex, "[stream]"); }
-    @Override public void setAsciiStream(int parameterIndex, InputStream x) throws SQLException { delegate.setAsciiStream(parameterIndex, x); setParam(parameterIndex, "[stream]"); }
-    @Override public void setBinaryStream(int parameterIndex, InputStream x) throws SQLException { delegate.setBinaryStream(parameterIndex, x); setParam(parameterIndex, "[stream]"); }
-    @Override public void setCharacterStream(int parameterIndex, Reader reader) throws SQLException { delegate.setCharacterStream(parameterIndex, reader); setParam(parameterIndex, "[stream]"); }
-    @Override public void setNCharacterStream(int parameterIndex, Reader value) throws SQLException { delegate.setNCharacterStream(parameterIndex, value); setParam(parameterIndex, "[stream]"); }
-    @Override public void setClob(int parameterIndex, Reader reader) throws SQLException { delegate.setClob(parameterIndex, reader); setParam(parameterIndex, "[clob]"); }
-    @Override public void setBlob(int parameterIndex, InputStream inputStream) throws SQLException { delegate.setBlob(parameterIndex, inputStream); setParam(parameterIndex, "[blob]"); }
-    @Override public void setNClob(int parameterIndex, Reader reader) throws SQLException { delegate.setNClob(parameterIndex, reader); setParam(parameterIndex, "[nclob]"); }
+    @Override public void setNCharacterStream(int parameterIndex, Reader value, long length) throws SQLException { delegate.setNCharacterStream(parameterIndex, value, length); setParam(parameterIndex, MaskedValue.ofType("stream")); }
+    @Override public void setNClob(int parameterIndex, NClob value) throws SQLException { delegate.setNClob(parameterIndex, value); setParam(parameterIndex, MaskedValue.ofType("nclob")); }
+    @Override public void setClob(int parameterIndex, Reader reader, long length) throws SQLException { delegate.setClob(parameterIndex, reader, length); setParam(parameterIndex, MaskedValue.ofType("clob")); }
+    @Override public void setBlob(int parameterIndex, InputStream inputStream, long length) throws SQLException { delegate.setBlob(parameterIndex, inputStream, length); setParam(parameterIndex, MaskedValue.ofType("blob")); }
+    @Override public void setNClob(int parameterIndex, Reader reader, long length) throws SQLException { delegate.setNClob(parameterIndex, reader, length); setParam(parameterIndex, MaskedValue.ofType("nclob")); }
+    @Override public void setSQLXML(int parameterIndex, SQLXML xmlObject) throws SQLException { delegate.setSQLXML(parameterIndex, xmlObject); setParam(parameterIndex, MaskedValue.ofType("sqlxml")); }
+    @Override public void setAsciiStream(int parameterIndex, InputStream x, long length) throws SQLException { delegate.setAsciiStream(parameterIndex, x, length); setParam(parameterIndex, MaskedValue.ofType("stream")); }
+    @Override public void setBinaryStream(int parameterIndex, InputStream x, long length) throws SQLException { delegate.setBinaryStream(parameterIndex, x, length); setParam(parameterIndex, MaskedValue.ofType("stream")); }
+    @Override public void setCharacterStream(int parameterIndex, Reader reader, long length) throws SQLException { delegate.setCharacterStream(parameterIndex, reader, length); setParam(parameterIndex, MaskedValue.ofType("stream")); }
+    @Override public void setAsciiStream(int parameterIndex, InputStream x) throws SQLException { delegate.setAsciiStream(parameterIndex, x); setParam(parameterIndex, MaskedValue.ofType("stream")); }
+    @Override public void setBinaryStream(int parameterIndex, InputStream x) throws SQLException { delegate.setBinaryStream(parameterIndex, x); setParam(parameterIndex, MaskedValue.ofType("stream")); }
+    @Override public void setCharacterStream(int parameterIndex, Reader reader) throws SQLException { delegate.setCharacterStream(parameterIndex, reader); setParam(parameterIndex, MaskedValue.ofType("stream")); }
+    @Override public void setNCharacterStream(int parameterIndex, Reader value) throws SQLException { delegate.setNCharacterStream(parameterIndex, value); setParam(parameterIndex, MaskedValue.ofType("stream")); }
+    @Override public void setClob(int parameterIndex, Reader reader) throws SQLException { delegate.setClob(parameterIndex, reader); setParam(parameterIndex, MaskedValue.ofType("clob")); }
+    @Override public void setBlob(int parameterIndex, InputStream inputStream) throws SQLException { delegate.setBlob(parameterIndex, inputStream); setParam(parameterIndex, MaskedValue.ofType("blob")); }
+    @Override public void setNClob(int parameterIndex, Reader reader) throws SQLException { delegate.setNClob(parameterIndex, reader); setParam(parameterIndex, MaskedValue.ofType("nclob")); }
     @Override public void setNull(int paramIndex, int sqlType, String typeName) throws SQLException { delegate.setNull(paramIndex, sqlType, typeName); setParam(paramIndex, null); }
 
     /** 清空真实语句参数的同时清空本地参数快照，避免下次执行错误复用 */

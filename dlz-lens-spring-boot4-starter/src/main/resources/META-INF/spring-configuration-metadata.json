@@ -85,7 +85,8 @@
     },
     {
       "name": "dlz.lens.capture-parameters",
-      "type": "java.lang.Boolean"
+      "type": "java.lang.Boolean",
+      "defaultValue": true
     },
     {
       "name": "dlz.lens.capture-bound-sql",
@@ -93,7 +94,8 @@
     },
     {
       "name": "dlz.lens.mask-sql-literals",
-      "type": "java.lang.Boolean"
+      "type": "java.lang.Boolean",
+      "defaultValue": false
     },
     {
       "name": "dlz.lens.max-sql-length",

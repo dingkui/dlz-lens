@@ -8,7 +8,7 @@ Lens 客户端采集运行时：为插件提供 `CaptureService` 实现，负责
 
 1. **业务线程极轻**：业务线程只做 O(1) 的上下文读取、采样决策、脱敏和入队；调用栈/源码路径解析、网络发送、磁盘 IO 全部在后台线程完成。
 2. **失败隔离**：运行时或传输任何异常都不能改变业务返回值/原始异常，也不能让业务线程阻塞。
-3. **隐私默认安全**：事件在进入异步队列之前完成脱敏；默认不采集参数真实值、不生成 bound SQL、掩码 SQL 字面量、不记录敏感头。
+3. **SQL 参数**。默认保留 SQL 参数和内联常量，Admin 根据类型和模板还原。请按数据范围配置采集策略。
 4. **可观测且可控**：支持请求级稳定采样、暂停/恢复、临时采集窗口、状态快照与诊断。
 
 ## 模块结构
@@ -60,10 +60,10 @@ flowchart LR
 
 `DefaultLensSanitizer` 是出进程前的最后一道防线：
 
-- SQL 默认把字符串/数字字面量替换为 `?`，并清理敏感赋值（password/token/authorization/cookie 等）；
+- SQL 默认保留字符串和数字字面量，可设置 `mask-sql-literals=true` 隐藏。敏感赋值仍会清理。
 - HTTP URL 去除用户凭据、query 参数值与 fragment，只保留头部白名单（content-type/content-length/accept）并再次脱敏；
 - Redis 只留命令名与 64 位十六进制 key 指纹（否则清空）；MQ 只留首个 token；
-- 参数默认输出 `[masked]` 计数；`MaskedValue` 永不还原；只有显式开启 captureParameters/captureBoundSql 才保留清理后的值/回填 SQL；
+- 默认上报 SQL 参数。设置 `capture-parameters=false` 后只记录参数类型和掩码。`capture-bound-sql` 默认关闭。
 - 异常图最多 8 节点，校验 parentIndex/relation，消息与栈帧限长并清理；最后调用 `clearParamArray()` 丢弃原始参数数组。
 
 ### 5. 追踪上下文与异步传播（`RuntimeTraceContext`）

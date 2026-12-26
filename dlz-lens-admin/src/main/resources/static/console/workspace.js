@@ -469,10 +469,25 @@ const LensWorkspace = (() => {
             if (!activeTrace && !location.hash.match(/(?:#|&)(request|saved)=/)) renderOverview();
         } catch (error) { if (serial === requestSerial) message('tracePage', error); }
     }
+    // Keep the privileged SQL projection local to these record objects, outside exported JSON.
+    const timelineSql = new WeakMap();
+    async function loadTimeline(id) {
+        const data = await api('/v2/story-instances/' + encodeURIComponent(id), {
+            cache: 'no-store', headers: {'X-Lens-Case-Sql': 'true'}
+        });
+        const statements = data.caseSql || {};
+        for (const row of data.instance.records || []) {
+            if (Object.prototype.hasOwnProperty.call(statements, row.id)) {
+                timelineSql.set(row, statements[row.id]);
+            }
+        }
+        return data;
+    }
+
     async function selectTrace(id) {
         const serial = ++selectionSerial;
         try {
-            const data = await api('/v2/story-instances/' + encodeURIComponent(id));
+            const data = await loadTimeline(id);
             if (serial !== selectionSerial) return;
             if (!ClientScope.matches(data.instance)) throw new Error('该执行不在当前客户端范围内');
             activeTrace = data.instance; activeSavedId = null;
@@ -490,7 +505,7 @@ const LensWorkspace = (() => {
         const stale = () => isPaused() || epoch !== refreshEpoch || serial !== selectionSerial || currentTab !== 'trace';
         if (stale()) return;
         try {
-            const data = await api('/v2/story-instances/' + encodeURIComponent(id));
+            const data = await loadTimeline(id);
             if (stale()) return;
             if (data.instance.evidenceFinalized) {
                 const title = $('savedTitle') ? $('savedTitle').value : '';
@@ -692,6 +707,7 @@ const LensWorkspace = (() => {
             : 'jetbrains://idea/navigate/reference?path=' + encodeURIComponent(file) + '&line=' + line;
     }
     return {bind, start, switchTab, renderEntryInfo, caseActions, openEntry, scopeChanged, resetLocal:()=>{ endpoint=catalogBuild=''; }, showRelated, isPaused, refreshEpoch:()=>refreshEpoch, resetTime, timeRange, loadTraces, selectTrace, decorateTrace, eventDetails, sourceLink, openIde, resize,
+        statementFor: record => timelineSql.get(record),
         saveCurrent, resetPagination: () => { offset = 0; }, getSelection: () => ({trace: activeTrace, savedId: activeSavedId}),
         selectFamily: id => { familyId = id; }, findRecord: id => activeTrace && (activeTrace.records || []).find(record => record.id === id)};
 })();

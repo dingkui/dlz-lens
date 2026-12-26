@@ -319,6 +319,11 @@ button:focus-visible,summary:focus-visible {outline:2px solid var(--cyan);outlin
 .event-time strong {color:var(--cyan);margin-right:8px}
 .timeline-event .event-caller,.timeline-event .event-cost {font-size:12px}
 .timeline-event .event-sql {font-size:13px}
+.event-statement {display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px 10px}
+.event-statement .event-sql {flex:1 1 260px;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;overflow:visible;cursor:text;user-select:text;line-height:1.55}
+.event-statement .copy-statement {flex:none}
+.sql-unavailable {flex:0 0 100%;color:var(--fg2);font-size:12px}
+.detail-section .copy-statement {margin-bottom:6px}
 #traceDetail > .detail-section {margin-top:20px}
 #traceDetail > .detail-section .toolbar {background:none}
 #traceDetail .investigation-workspace {margin:18px 0}

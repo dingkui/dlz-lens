@@ -54,6 +54,34 @@ class JdbcProxyIntegrationTest {
     }
 
     @Test
+    void bindsBatchRowsInSubmissionOrderWithoutUsingLastParameterAsAllRows() throws Exception {
+        RecordingRuntime collector = new RecordingRuntime(new CaptureConfig());
+        collector.start();
+        JdbcDataSource original = new JdbcDataSource();
+        original.setURL("jdbc:h2:mem:lensBatchBindings");
+        try (Connection db = ProxyDataSource.wrap(original, collector).getConnection();
+             Statement ddl = db.createStatement()) {
+            ddl.execute("create table batch_sample(id int, name varchar(50))");
+            try (PreparedStatement ps = db.prepareStatement("insert into batch_sample values (?, ?)")) {
+                for (int i = 1; i <= 2; i++) {
+                    ps.setInt(1, i);
+                    ps.setString(2, "order-" + i);
+                    ps.addBatch();
+                }
+                assertArrayEquals(new int[]{1, 1}, ps.executeBatch());
+            }
+        } finally {
+            collector.stop();
+        }
+        CaptureRecord event = collector.getEvidence().getLatest(10).stream()
+                .filter(r -> "INSERT".equals(r.getOperationType())).findFirst().orElseThrow(AssertionError::new);
+        assertTrue(event.getTags().contains("JDBC_BATCH_SIZE=2"));
+        assertEquals(4, event.getParameters().size());
+        assertEquals("order-1", event.getParameters().get(1).getValue());
+        assertEquals("order-2", event.getParameters().get(3).getValue());
+    }
+
+    @Test
     void wrapperIsIdempotentAndSupportsUnwrap() throws Exception {
         RecordingRuntime collector = new RecordingRuntime(new CaptureConfig());
         JdbcDataSource original = new JdbcDataSource();

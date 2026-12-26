@@ -65,7 +65,7 @@ public class InvestigationController {
             var rows=trace.getRecords().stream()
                     .filter(r->r.getType()!=null && r.getType().isSql())
                     .map(r->Map.of("eventId", r.getId(), "dataSource", java.util.Objects.toString(r.getDataSourceName(),""),
-                            "statement",r.caseSql!=null?r.caseSql:new com.dlz.lens.admin.workspace.CaseSql(null,"现场已脱敏")))
+                            "statement",com.dlz.lens.admin.workspace.CaseSql.retained(r)))
                     .toList();
             return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(rows);
         }

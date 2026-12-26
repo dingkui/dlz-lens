@@ -13,13 +13,29 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * 默认脱敏器测试：验证默认移除秘密值、非 SQL 来源只保留诊断形状、异常图保留 cause/suppressed/栈帧但脱敏值、环与超长异常链有界、HTTP 元数据不包含认证/Cookie/URL 凭据、引号包裹的凭据赋值与 Bearer 消息被清理、独立认证方案和仅用户名 URL 凭据被清理。
+ * 默认脱敏器测试：验证 SQL 采集默认值和显式关闭行为、非 SQL 来源只保留诊断形状、异常图保留 cause/suppressed/栈帧但脱敏值、环与超长异常链有界、HTTP 元数据不包含认证/Cookie/URL 凭据、引号包裹的凭据赋值与 Bearer 消息被清理、独立认证方案和仅用户名 URL 凭据被清理。
  */
 class DefaultLensSanitizerTest {
 
     @Test
-    void defaultsRemoveSecretsBeforeQueueing() {
+    void sqlBindingsAndInlineConstantsAreRetainedByDefault() {
+        CaptureRecord record = new CaptureRecord();
+        record.setType(ExecuteType.UPDATE);
+        record.setSql("update sku set stock=stock-1 where id=? and state='OPEN'");
+        record.setParamArray(new Object[]{42L});
+        new DefaultLensSanitizer(new CaptureConfig()).sanitize(record);
+        assertEquals("update sku set stock=stock-1 where id=? and state='OPEN'", record.getSql());
+        assertEquals("Long", record.getParameters().get(0).getType());
+        assertEquals("42", record.getParameters().get(0).getValue());
+        assertNull(record.getParamArray());
+        assertNull(record.getBoundSql());
+    }
+
+    @Test
+    void explicitMaskingRemovesParametersAndLiteralsBeforeQueueing() {
         CaptureConfig config = new CaptureConfig();
+        config.setCaptureParameters(false);
+        config.setMaskSqlLiterals(true);
         DefaultLensSanitizer sanitizer = new DefaultLensSanitizer(config);
         CaptureRecord record = new CaptureRecord();
         record.setType(ExecuteType.SELECT);

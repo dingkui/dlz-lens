@@ -556,7 +556,8 @@ function renderDetail(r) {
         ${issuesHtml}
         <div class="detail-section">
             <h4>${r.type === 'HTTP' ? 'HTTP 调用' : r.type === 'REDIS' ? 'Redis 命令' : r.type === 'METHOD' ? '业务方法（耗时包含子调用）' : '完整 SQL'}</h4>
-            <div class="sql-full">${highlightSql(displaySql(r))}</div>
+            ${sqlActions(LensWorkspace.statementFor(r))}
+            <div class="sql-full" data-statement>${LensWorkspace.statementFor(r)?.sql ? esc(displaySql(r)) : highlightSql(displaySql(r))}</div>
         </div>
         <div class="detail-section">
             <h4>参数 (${r.parameters?r.parameters.length:0})</h4>
@@ -585,7 +586,36 @@ function opColor(op) {
 }
 
 function displaySql(record) {
-    return record && record.boundSql ? record.boundSql : (record && record.sql) || '';
+    const statement = LensWorkspace.statementFor(record);
+    return statement?.sql || record?.boundSql || record?.sql || '';
+}
+
+function sqlActions(statement) {
+    if (!statement) return '';
+    if (!statement.sql) return '<span class="sql-unavailable">仅模板 · ' +
+        esc(statement.unavailable || '无法还原绑定值') + '</span>';
+    return '<button type="button" class="filter-chip copy-statement" aria-live="polite">复制 SQL</button>';
+}
+
+async function copyStatement(button) {
+    const sql = button.closest('.timeline-event, .detail-section').querySelector('[data-statement]');
+    if (!sql) return;
+    try {
+        await navigator.clipboard.writeText(sql.textContent);
+        button.textContent = '已复制';
+    } catch {
+        // Plain HTTP deployments may not have a Clipboard API.
+        const range = document.createRange();
+        range.selectNodeContents(sql);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        let copied = false;
+        try { copied = document.execCommand('copy'); } catch { /* leave selected for manual copy */ }
+        if (copied) selection.removeAllRanges();
+        button.textContent = copied ? '已复制' : '已选中，请手动复制';
+    }
+    setTimeout(() => { button.textContent = '复制 SQL'; }, 2000);
 }
 
 function highlightSql(sql) {
@@ -864,6 +894,7 @@ function renderTraceDetail(trace) {
     methodTimeline(records).forEach(({row:r, depth}) => {
         const isMethod = r.type === 'METHOD';
         const label = isMethod ? (r.success === false ? '方法异常' : '业务方法') : (r.operationType || r.eventType || 'IO');
+        const statement = LensWorkspace.statementFor(r);
         const name = displaySql(r) || '';
         const title = isMethod ? name.split('.').slice(-2).join('.') : name;
         let eventClass = 'sql';
@@ -877,7 +908,9 @@ function renderTraceDetail(trace) {
         const caller = r.caller ? (r.caller.className || 'unknown').split('.').pop() + '.' + (r.caller.methodName || 'unknown') : '';
         html += `<div class="timeline-event ${safeClass(eventClass)}" style="margin-left:${Math.min(6,depth)*18}px" data-record-id="${esc(r.id)}">
             <div class="event-time"><strong>${esc(label)}</strong> +${offset}ms ${time}</div>
-            <div class="event-sql" title="${esc(name)}">${depth ? '↳ ' : ''}${esc(title.substring(0,120))}${title.length>120?'...':''}</div>
+            ${statement
+                ? `<div class="event-statement">${depth ? '<span aria-hidden="true">↳</span>' : ''}<code class="event-sql" data-statement>${esc(name)}</code>${sqlActions(statement)}</div>`
+                : `<div class="event-sql" title="${esc(name)}">${depth ? '↳ ' : ''}${esc(title.substring(0,120))}${title.length>120?'...':''}</div>`}
             ${isMethod && r.errorType ? '<div class="badge-error">' + esc(r.errorType) + '</div>' : ''}
             <div class="event-caller">${esc(caller)}${caller && r.caller.lineNumber > 0 ? ":" + safeNumber(r.caller.lineNumber,0) : ""}</div>
             <div class="event-cost" title="${isMethod ? '耗时包含子调用' : ''}">${r.costMs>=0?r.costMs+'ms':''}</div>
@@ -1225,7 +1258,10 @@ document.addEventListener('click', event => {
         filterByTrace(storyInstance.dataset.storyId);
         return;
     }
+    const copy = event.target.closest('.copy-statement');
+    if (copy) { copyStatement(copy); return; }
     const timelineEvent = event.target.closest('.timeline-event');
+    if (timelineEvent && event.target.closest('[data-statement]') && !window.getSelection().isCollapsed) return;
     if (timelineEvent) {
         showDetail(timelineEvent.dataset.recordId || '');
     }

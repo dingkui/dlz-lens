@@ -16,7 +16,7 @@ import lombok.Setter;
  *       按 {@code performanceEnabled} 取不同默认值（500/5000ms/5000 或 200/1000ms/20000）；</li>
  *   <li>{@code instanceId} 默认取系统属性 {@code dlz.lens.instance-id}，否则 "local"；setter 会 trim 并兜底；</li>
  *   <li>{@code getServerEndpoint()} 为 null/空白时返回 null，否则通过 {@link AdminEndpoint#resolve} 规范化；</li>
- *   <li>采集隐私默认值：captureParameters=false、captureBoundSql=false、maskSqlLiterals=true。</li>
+ *   <li>采集隐私默认值：captureParameters=true、captureBoundSql=false、maskSqlLiterals=false。</li>
  * </ul>
  */
 public class LensClientProperties {
@@ -72,12 +72,12 @@ public class LensClientProperties {
     @Getter @Setter private String[] includePackages = null;
     /** 业务排除包（null 表示使用默认） */
     @Getter @Setter private String[] excludePackages = null;
-    /** 是否采集参数真实值（默认否） */
-    @Getter @Setter private boolean captureParameters = false;
+    /** 是否采集 SQL 绑定参数（默认是） */
+    @Getter @Setter private boolean captureParameters = true;
     /** 是否生成可执行 bound SQL（默认否） */
     @Getter @Setter private boolean captureBoundSql = false;
-    /** 是否掩码 SQL 字面量（默认是） */
-    @Getter @Setter private boolean maskSqlLiterals = true;
+    /** 是否掩码 SQL 字面量（默认否） */
+    @Getter @Setter private boolean maskSqlLiterals = false;
     /** SQL 最大长度 */
     @Getter @Setter private int maxSqlLength = 4000;
     /** 参数最大长度 */

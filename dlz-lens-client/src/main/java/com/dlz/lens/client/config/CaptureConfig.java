@@ -15,7 +15,7 @@ import java.util.Set;
  *   <li>运行开关：enabled、captureEnabled、sampleRate、stackStrategy、captureDurationMs；</li>
  *   <li>栈与调用方：stackFilterEnabled、maxStackFrames、includePackages / excludePackages；</li>
  *   <li>数据上限：maxSqlLength、maxParameterLength、maxUrlLength、maxErrorLength；</li>
- *   <li>脱敏开关：captureParameters（默认 false）、captureBoundSql（默认 false）、maskSqlLiterals（默认 true）；</li>
+ *   <li>脱敏开关：captureParameters（默认 true）、captureBoundSql（默认 false）、maskSqlLiterals（默认 false）；</li>
  *   <li>队列与性能：queueCapacity、performanceEnabled、slowSqlThresholdMs、storyAsyncTimeoutMs；</li>
  *   <li>源码路径：sourceRoots（供 IDE 跳转源码定位）。</li>
  * </ul>
@@ -41,12 +41,12 @@ public class CaptureConfig {
     @Getter @Setter private long slowSqlThresholdMs = 1000;
     /** 事件队列容量 */
     @Getter @Setter private int queueCapacity = 10000;
-    /** 默认不采集参数值，避免密码、令牌和个人数据进入异步队列。 */
-    @Getter @Setter private boolean captureParameters = false;
+    /** 采集绑定参数供控制台还原 SQL。参数可能随上报和离线缓冲落盘。 */
+    @Getter @Setter private boolean captureParameters = true;
     /** 默认不生成可执行 bound SQL。 */
     @Getter @Setter private boolean captureBoundSql = false;
-    /** 默认掩码 SQL 中的字符串和数字字面量。 */
-    @Getter @Setter private boolean maskSqlLiterals = true;
+    /** 开启后掩码 SQL 中的字符串和数字字面量。 */
+    @Getter @Setter private boolean maskSqlLiterals = false;
 
     /** SQL 文本最大长度 */
     @Getter @Setter private int maxSqlLength = 4000;

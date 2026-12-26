@@ -29,7 +29,7 @@
         <dependency>
             <groupId>top.dlzio</groupId>
             <artifactId>dlz-db-spring-boot-starter</artifactId>
-            <version>8.0.0</version>
+            <version>8.0.1</version>
         </dependency>
         <!-- dlz-db starter 以 provided 提供 Spring JDBC，应用需显式引入 -->
         <dependency>

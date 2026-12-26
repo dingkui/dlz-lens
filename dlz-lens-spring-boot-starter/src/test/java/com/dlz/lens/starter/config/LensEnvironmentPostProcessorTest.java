@@ -14,6 +14,20 @@ class LensEnvironmentPostProcessorTest {
     @org.springframework.boot.context.properties.EnableConfigurationProperties
     static class Application { @org.springframework.context.annotation.Bean @org.springframework.boot.context.properties.ConfigurationProperties(prefix="dlz.lens") LensClientProperties settings(){return new LensClientProperties();} }
 
+    @Test void sqlCaptureCanBeDisabledWithEnvironmentVariables() {
+        MockEnvironment env = new MockEnvironment();
+        java.util.Map<String, Object> vars = new java.util.HashMap<>();
+        vars.put("DLZ_LENS_CAPTURE_PARAMETERS", "false");
+        vars.put("DLZ_LENS_MASK_SQL_LITERALS", "true");
+        env.getPropertySources().addFirst(new org.springframework.core.env.SystemEnvironmentPropertySource(
+                "systemEnvironment", vars));
+        new LensEnvironmentPostProcessor().postProcessEnvironment(env, null);
+        LensClientProperties config = Binder.get(env).bind("dlz.lens", LensClientProperties.class)
+                .orElseGet(LensClientProperties::new);
+        assertThat(config.isCaptureParameters()).isFalse();
+        assertThat(config.isMaskSqlLiterals()).isTrue();
+    }
+
     @Test void springApplicationDiscoversProcessorFromFactories() {
         org.springframework.boot.SpringApplication app = new org.springframework.boot.SpringApplication(Application.class);
         app.setWebApplicationType(org.springframework.boot.WebApplicationType.NONE);

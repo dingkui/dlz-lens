@@ -195,6 +195,15 @@ async function verifyDatabaseDemos() {
       const repeatTrace = await evidence(client, repeat);
       assert.equal(repeatTrace.sqlCount, 6);
       assert.equal(repeatTrace.hasNPlusOne, true);
+      const timelinePath = '/lens/api/v2/story-instances/' + encodeURIComponent(repeat.storyId);
+      assert.equal((await server(timelinePath)).data.caseSql, undefined);
+      const timeline = await server(timelinePath, {headers:{'X-Lens-Case-Sql':'true'}});
+      assert.equal(timeline.status, 200);
+      assert.equal(timeline.headers.get('cache-control'), 'no-store');
+      const rendered = timeline.data.instance.records.filter(r => r.type === 'SELECT')
+        .map(r => timeline.data.caseSql[r.id].sql);
+      assert.equal(rendered.length, 6);
+      rendered.forEach((sql, i) => assert(sql && sql.endsWith('WHERE id = ' + (i % 2 + 1)), sql));
       const failure = await business(client, '/api/errors/sql', 500);
       const failedTrace = await evidence(client, failure);
       assert(failedTrace.records.some(record => record.success === false && record.errorType));
@@ -203,6 +212,10 @@ async function verifyDatabaseDemos() {
       assert.equal((await business(client, '/api/products/1')).data.stock, before - 1);
       const commitTrace = await evidence(client, commit);
       assert(commitTrace.records.some(record => record.operationType === 'COMMIT'));
+      const committed = await server('/lens/api/v2/story-instances/' + encodeURIComponent(commit.storyId),
+        {headers:{'X-Lens-Case-Sql':'true'}});
+      const update = commitTrace.records.find(r => r.type === 'UPDATE');
+      assert.match(committed.data.caseSql[update.id].sql, /stock = stock - 1 WHERE id = 1 AND stock > 0/i);
       const rollback = await business(client, '/api/products/1/reserve?fail=true', 500, 'POST');
       assert.equal((await business(client, '/api/products/1')).data.stock, before - 1);
       const rollbackTrace = await evidence(client, rollback);
