@@ -3,7 +3,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>top.dlzio</groupId>
     <artifactId>dlz-lens-parent</artifactId>
-    <version>0.9.0</version>
+    <version>0.9.1</version>
     <packaging>pom</packaging>
     <name>dlz-lens-parent</name>
     <description>DLZ Lens runtime diagnostics and capture SDK</description>

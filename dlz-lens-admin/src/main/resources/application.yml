@@ -10,7 +10,7 @@ spring:
 dlz:
   lens:
     app-name: dlz-lens-admin
-    build-version: 0.9.0
+    build-version: 0.9.1
     path: ${DLZ_LENS_PATH:/lens}
     username: ${DLZ_LENS_USERNAME:lens}
     password: ${DLZ_LENS_PASSWORD:dlz2026}

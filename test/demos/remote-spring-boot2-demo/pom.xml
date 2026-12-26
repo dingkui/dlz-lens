@@ -11,7 +11,7 @@
     </parent>
     <groupId>top.dlzio.demo</groupId>
     <artifactId>remote-spring-boot2-demo</artifactId>
-    <version>0.9.0</version>
+    <version>0.9.1</version>
     <properties>
         <java.version>8</java.version>
         <maven.deploy.skip>true</maven.deploy.skip>
@@ -20,7 +20,7 @@
         <dependency>
             <groupId>top.dlzio</groupId>
             <artifactId>dlz-lens-spring-boot-starter</artifactId>
-            <version>0.9.0</version>
+            <version>0.9.1</version>
         </dependency>
         <!-- Business application infrastructure, independent of the Lens client. -->
         <dependency>

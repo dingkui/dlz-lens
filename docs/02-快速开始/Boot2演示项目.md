@@ -1,8 +1,8 @@
 # Boot 2 演示项目
 
-这是一个普通业务应用：Lens 依赖只有 `dlz-lens-spring-boot-starter:0.9.0`，不引入 Console、Admin、dlz-db 或 SQLite。业务的 Web、JDBC、H2 由应用自己提供。采集数据推送到同一个独立 `dlz-lens-admin`。
+这是一个普通业务应用：Lens 依赖只有 `dlz-lens-spring-boot-starter:0.9.1`，不引入 Console、Admin、dlz-db 或 SQLite。业务的 Web、JDBC、H2 由应用自己提供。采集数据推送到同一个独立 `dlz-lens-admin`。
 
-运行需要 Java 8+（完整源码构建使用 JDK 17）。默认业务端口 8084；H2 业务库在内存中，重启重新初始化。最终证据由 Admin 保存，`target/data/boot2-spool` 仅缓存尚未送达的批次。
+运行需要 Java 8+（完整源码构建使用 JDK 17）。默认业务端口 8084。H2 业务库在内存中，重启重新初始化。执行证据由 Admin 保存。示例默认不开启客户端磁盘缓冲。
 
 ## 构建和运行
 
@@ -17,10 +17,10 @@ PowerShell 中配置业务进程并启动：
 ```powershell
 $env:DLZ_LENS_TOKEN = 'dlz2026'
 $env:DLZ_LENS_SERVER_URL = 'http://127.0.0.1:8090'
-java -jar test/demos/remote-spring-boot2-demo/target/remote-spring-boot2-demo-0.9.0.jar
+java -jar test/demos/remote-spring-boot2-demo/target/remote-spring-boot2-demo-0.9.1.jar
 ```
 
-`DLZ_LENS_SERVER_URL` 可省略以使用默认同机地址；跨主机时改为实际 Admin 的根地址。`DLZ_LENS_TOKEN` 必填，客户端不使用 Admin 的浏览器账号密码。
+此示例通过 `DLZ_LENS_SERVER_URL` 启用采集，请同时设置 `DLZ_LENS_TOKEN`。跨主机时将地址改为实际 Admin 的根地址。客户端不使用 Admin 的浏览器账号密码。
 
 ## 验证真实业务
 

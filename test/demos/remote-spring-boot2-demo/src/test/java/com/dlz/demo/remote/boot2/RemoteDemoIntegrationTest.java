@@ -40,10 +40,14 @@ class RemoteDemoIntegrationTest {
 
     @DynamicPropertySource
     static void remoteReceiver(DynamicPropertyRegistry registry) {
+        // The test receiver URL is registered after the Starter's environment post-processor.
+        registry.add("dlz.lens.enabled", () -> true);
+        registry.add("dlz.lens.build-version", () -> "remote-boot2-v1");
         registry.add("dlz.lens.server-url", () ->
                 "http://127.0.0.1:" + RECEIVER.getAddress().getPort());
         registry.add("dlz.lens.token", () -> TOKEN);
-        registry.add("lens.demo.data-directory", () -> DATA_DIRECTORY);
+        registry.add("dlz.lens.spool-enabled", () -> true);
+        registry.add("dlz.lens.spool-path", () -> DATA_DIRECTORY + "/boot2-spool");
     }
 
     @Autowired private TestRestTemplate http;

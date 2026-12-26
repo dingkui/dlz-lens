@@ -7,10 +7,10 @@
         <version>2.7.18</version><relativePath/>
     </parent>
     <groupId>top.dlzio.it</groupId><artifactId>spring-boot2-minimal-consumer</artifactId>
-    <version>0.9.0</version>
+    <version>0.9.1</version>
     <properties><java.version>8</java.version><maven.deploy.skip>true</maven.deploy.skip></properties>
     <dependencies>
-        <dependency><groupId>top.dlzio</groupId><artifactId>dlz-lens-spring-boot-starter</artifactId><version>0.9.0</version></dependency>
+        <dependency><groupId>top.dlzio</groupId><artifactId>dlz-lens-spring-boot-starter</artifactId><version>0.9.1</version></dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter</artifactId>
             <exclusions><exclusion><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-logging</artifactId></exclusion></exclusions>

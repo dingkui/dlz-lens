@@ -20,7 +20,7 @@ Starter 会在 classpath 存在 MyBatis 时自动注册 `MyBatisSqlInterceptor`�
 <dependency>
     <groupId>top.dlzio</groupId>
     <artifactId>dlz-lens-mybatis</artifactId>
-    <version>0.9.0</version>
+    <version>0.9.1</version>
 </dependency>
 ```
 

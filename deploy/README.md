@@ -1,10 +1,10 @@
-# DLZ Lens 0.9.0 部署与构建
+# DLZ Lens 0.9.1 部署与构建
 
 ## 直接使用 Docker 镜像
 
 本机试用可直接运行以下命令，无需安装 Maven 或 JDK。
 
-    docker run -d --name dlz-lens-admin -p 127.0.0.1:8090:8090 -v dlz-lens-data:/app/data dlz4/dlz-lens-admin:0.9.0
+    docker run -d --name dlz-lens-admin -p 127.0.0.1:8090:8090 -v dlz-lens-data:/app/data dlz4/dlz-lens-admin:0.9.1
 
 ## 使用 Docker Compose
 
@@ -33,13 +33,13 @@
 镜像未发布时，从源码仓库根目录执行以下命令，再回到 deploy 启动。
 
     mvn -Padmin -pl dlz-lens-admin -am clean package
-    docker build -f deploy/Dockerfile -t dlz4/dlz-lens-admin:0.9.0 .
+    docker build -f deploy/Dockerfile -t dlz4/dlz-lens-admin:0.9.1 .
 
 当前 Dockerfile 使用 dlz4/jre17。使用精简 JRE 时请确认包含 java.desktop 和 java.security.jgss 模块。
 
 ## 直接运行 JAR
 
-设置上面的 DLZ_LENS_* 凭据环境变量后，用 Java 17 运行 java -jar dlz-lens-admin-0.9.0.jar。JAR 不会自动加载 Compose 的 .env，默认端口为 8090，数据目录相对于进程工作目录。
+设置上面的 DLZ_LENS_* 凭据环境变量后，用 Java 17 运行 java -jar dlz-lens-admin-0.9.1.jar。JAR 不会自动加载 Compose 的 .env，默认端口为 8090，数据目录相对于进程工作目录。
 
 ## 给业务应用写入构建信息
 

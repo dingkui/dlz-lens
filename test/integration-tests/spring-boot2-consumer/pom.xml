@@ -11,11 +11,11 @@
     </parent>
     <groupId>top.dlzio.it</groupId>
     <artifactId>spring-boot2-consumer</artifactId>
-    <version>0.9.0</version>
+    <version>0.9.1</version>
     <name>spring-boot2-consumer</name>
     <properties>
         <java.version>8</java.version>
-        <dlz-lens.version>0.9.0</dlz-lens.version>
+        <dlz-lens.version>0.9.1</dlz-lens.version>
         <maven.deploy.skip>true</maven.deploy.skip>
     </properties>
     <dependencies>

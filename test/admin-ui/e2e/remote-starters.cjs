@@ -79,7 +79,7 @@ async function stop(child) {
   assert(child.exitCode !== null || child.signalCode !== null, 'Owned Java process did not stop');
 }
 function startAdmin(name) {
-  return start(name, path.join(repo, 'dlz-lens-admin/target/dlz-lens-admin-0.9.0.jar'),
+  return start(name, path.join(repo, 'dlz-lens-admin/target/dlz-lens-admin-0.9.1.jar'),
     [`--server.port=${adminPort}`, '--server.address=127.0.0.1',
       '--dlz.lens.storage.mode=legacy', '--dlz.lens.file-queue-path=' + path.join(run, 'admin/inbox'),
       '--dlz.lens.story-store-path=' + path.join(run, 'admin/lens.db').replace(/\\/g, '/')], {
@@ -125,14 +125,14 @@ function pending(client) {
 }
 
 async function verifyDatabaseDemos() {
-  for (const [name, route, method] of [
-    ['springboot-mybatis-standalone', '/api/orders/1', 'GET'],
-    ['springboot-mybatis-web', '/api/users/1', 'GET'],
-    ['springboot-dlzdb-web', '/api/db/seed', 'POST']
+  for (const [name, appName, route, method] of [
+    ['springboot-mybatis-standalone', 'mybatis-standalone', '/api/orders/1', 'GET'],
+    ['springboot-mybatis-web', 'mybatis-web', '/api/users/1', 'GET'],
+    ['springboot-dlzdb-web', 'dlzdb-web', '/api/db/seed', 'POST']
   ]) {
     const port = await freePort();
-    const client = { name, version: 'demo-e2e', base: 'http://127.0.0.1:' + port };
-    const jar = path.join(repo, 'test/demos', name, 'target', name + '-0.9.0.jar');
+    const client = { name: appName, version: 'demo-e2e', base: 'http://127.0.0.1:' + port };
+    const jar = path.join(repo, 'test/demos', name, 'target', name + '-0.9.1.jar');
     const child = start(name, jar, ['--server.port=' + port, '--dlz.lens.build-version=' + client.version],
       { DLZ_LENS_SERVER_URL: adminBase });
     try {
@@ -153,7 +153,7 @@ async function verifyDatabaseDemos() {
   try {
     adminPort = await freePort();
     adminBase = 'http://127.0.0.1:' + adminPort;
-    const adminJar = path.join(repo, 'dlz-lens-admin/target/dlz-lens-admin-0.9.0.jar');
+    const adminJar = path.join(repo, 'dlz-lens-admin/target/dlz-lens-admin-0.9.1.jar');
     summary.adminLibraries = checkClasspath(adminJar, false);
     admin = startAdmin('admin-first');
     await until('Admin ready', async () => (await request(adminBase + '/lens/api/auth-status')).status === 200);
@@ -175,10 +175,13 @@ async function verifyDatabaseDemos() {
       const businessPort = await freePort();
       const client = { boot, short: 'boot' + boot, name: `lens-remote-boot${boot}-demo`,
         version: `remote-boot${boot}-v1`, base: 'http://127.0.0.1:' + businessPort };
-      const jar = path.join(repo, `test/demos/remote-spring-boot${boot}-demo/target/remote-spring-boot${boot}-demo-0.9.0.jar`);
+      const jar = path.join(repo, `test/demos/remote-spring-boot${boot}-demo/target/remote-spring-boot${boot}-demo-0.9.1.jar`);
       client.libraries = checkClasspath(jar, true);
       start(client.short, jar, [`--server.port=${businessPort}`, '--server.address=127.0.0.1',
-        ...(boot === 3 ? ['--dlz.lens.tasks.enabled=true', '--lens.demo.task-probe=true'] : []),
+        ...(boot === 3 ? ['--dlz.lens.tasks.enabled=true', '--lens.demo.task-probe=true'] : [
+          '--dlz.lens.build-version=' + client.version, '--dlz.lens.spool-enabled=true',
+          '--dlz.lens.spool-path=' + path.join(run, client.short, 'boot2-spool').replace(/\\/g, '/')
+        ]),
         '--lens.demo.data-directory=' + path.join(run, client.short).replace(/\\/g, '/')], {
         DLZ_LENS_SERVER_URL: adminBase
       });

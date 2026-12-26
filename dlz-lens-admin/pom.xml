@@ -9,7 +9,7 @@
     </parent>
     <groupId>top.dlzio</groupId>
     <artifactId>dlz-lens-admin</artifactId>
-    <version>0.9.0</version>
+    <version>0.9.1</version>
     <name>DLZ Lens Admin</name>
     <description>Standalone Lens ingestion, evidence, UI and MCP application</description>
     <licenses>

@@ -16,7 +16,7 @@
 
     $env:DLZ_LENS_SERVER_URL = 'http://127.0.0.1:8090'
     $env:DLZ_LENS_TOKEN = '<与 Admin 相同的上报凭据>'
-    java -jar test/demos/springboot-mybatis-web/target/springboot-mybatis-web-0.9.0.jar
+    java -jar test/demos/springboot-mybatis-web/target/springboot-mybatis-web-0.9.1.jar
 
 在 Admin 按应用名筛选运行记录，用业务响应头 X-DLZ-Story-Id 定位现场。跨进程验证见 [Admin 页面回归](../admin-ui/README.md)。
 

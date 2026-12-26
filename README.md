@@ -1,4 +1,4 @@
-# DLZ Lens 0.9.0
+# DLZ Lens 0.9.1
 
 **从一次 Java 请求，追到它执行的 SQL、下游调用和源码位置。**
 
@@ -18,7 +18,7 @@
 以下方式二选一。如果镜像仓库还没有对应标签，可以先[从源码构建镜像](deploy/README.md#源码构建镜像)。
 
 ```bash
-docker run -d --name dlz-lens-admin -p 127.0.0.1:8090:8090 -v dlz-lens-data:/app/data dlz4/dlz-lens-admin:0.9.0
+docker run -d --name dlz-lens-admin -p 127.0.0.1:8090:8090 -v dlz-lens-data:/app/data dlz4/dlz-lens-admin:0.9.1
 ```
 
 使用 Docker Compose 时，下载 [docker-compose.yml](deploy/docker-compose.yml)，在文件所在目录执行以下命令。Linux 上请确保容器用户 UID 10001 可以读写该目录下的 `./data`。
@@ -41,11 +41,11 @@ docker compose up -d
 <dependency>
     <groupId>top.dlzio</groupId>
     <artifactId>dlz-lens-spring-boot3-starter</artifactId>
-    <version>0.9.0</version>
+    <version>0.9.1</version>
 </dependency>
 ```
 
-如果 Maven 仓库暂时解析不到 `0.9.0`，请用 JDK 17 在 **Lens 源码根目录**执行 `mvn clean install`，然后重新加载业务项目的 Maven 依赖。默认构建只安装客户端 SDK。
+如果 Maven 仓库暂时解析不到 `0.9.1`，请用 JDK 17 在 **Lens 源码根目录**执行 `mvn clean install`，然后重新加载业务项目的 Maven 依赖。默认构建只安装客户端 SDK。
 
 在业务进程的启动环境中设置以下两项，然后重新构建并启动应用。使用 IDE 时，把它们填入运行配置的环境变量。
 

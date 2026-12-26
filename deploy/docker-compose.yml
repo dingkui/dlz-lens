@@ -1,7 +1,7 @@
 name: dlz-lens
 services:
   admin:
-    image: dlz4/dlz-lens-admin:0.9.0
+    image: dlz4/dlz-lens-admin:0.9.1
     restart: unless-stopped
     stop_grace_period: 45s
     ports:
