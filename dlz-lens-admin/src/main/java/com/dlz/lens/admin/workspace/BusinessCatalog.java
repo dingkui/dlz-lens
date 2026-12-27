@@ -26,7 +26,12 @@ import java.util.function.Supplier;
 @Slf4j
 public final class BusinessCatalog {
     private volatile Workbench workbench;
-    void bindWorkbench(Workbench value) {workbench=value;}
+    synchronized void bindWorkbench(Workbench value, boolean demoEnabled) {
+        workbench=value;
+        // Preserve example annotations on disk while hiding them from the live catalog.
+        if(!demoEnabled) bindings.values().stream().filter(e->e.sources.equals(Set.of("DEMO")))
+                .toList().forEach(this::unpublish);
+    }
     public Workbench workbench() {return workbench;}
     private static final String NS = "business-entry-v1";
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -86,7 +91,10 @@ public final class BusinessCatalog {
     }
 
     private static String or(String s,String fallback) { return s == null || s.isBlank() ? fallback : s; }
-    private static String route(RequestTrace t) {
+    Collection<String> applicationNames() {
+        return bindings.values().stream().map(e -> e.appName).distinct().toList();
+    }
+    static String route(RequestTrace t) {
         String template = t.getRouteTemplate();
         if (template != null && !template.isBlank()) return template;
         if (t.getEntryClassName()!=null) return t.getEntryClassName()+"#"+or(t.getEntryMethodName(),"unknown");
@@ -111,6 +119,10 @@ public final class BusinessCatalog {
     }
 
     void observe(RequestTrace t) {
+        observe(t,"RUNTIME");
+    }
+
+    void observe(RequestTrace t,String source) {
         if (!t.isEvidenceFinalized()) return;
         try {
             Entry e = create(or(t.getAppName(),"unknown"),or(t.getBuildId(),"unknown"),
@@ -122,7 +134,8 @@ public final class BusinessCatalog {
             if (t.getObservedFamilyId()!=null) e.families.add(t.getObservedFamilyId());
             String path=t.getCatalogPathId();
             if (path!=null) e.paths.add(path);
-            e.sources.add("RUNTIME");
+            e.sources.add(source);
+            if("DEMO".equals(source)) e.knowledge=WorkbenchDemo.entryDescription(t);
             merge(e);
         } catch (RuntimeException ex) {
             log.warn("Catalog observation failed ({})",ex.getClass().getSimpleName());
@@ -190,13 +203,15 @@ public final class BusinessCatalog {
                 return null;
             });
         }
-        for (Entry e : entries) {
-            String id = e.key();
-            leases.remove(id);
-            bindings.remove(id);
-            for (String word : grams(searchable(e)))
-                postings.computeIfPresent(word,(w,ids)->{ids.remove(id);return ids.isEmpty()?null:ids;});
-        }
+        entries.forEach(this::unpublish);
+    }
+
+    private void unpublish(Entry e) {
+        String id = e.key();
+        leases.remove(id);
+        bindings.remove(id);
+        for (String word : grams(searchable(e)))
+            postings.computeIfPresent(word,(w,ids)->{ids.remove(id);return ids.isEmpty()?null:ids;});
     }
 
     private void publish(Entry e) {

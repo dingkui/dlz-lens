@@ -33,12 +33,17 @@ public final class WorkbenchData {
     private final ScheduledExecutorService worker=Executors.newSingleThreadScheduledExecutor(r->{
         Thread t=new Thread(r,"lens-workbench-cleanup");t.setDaemon(true);return t;
     });
-    WorkbenchData(AdminEventProcessor collector,EvidenceDatabase db,Workbench wb,BusinessCatalog catalog) {
+    WorkbenchData(AdminEventProcessor collector,EvidenceDatabase db,Workbench wb,BusinessCatalog catalog,boolean demoEnabled) {
         this.collector=collector;this.wb=wb;this.catalog=catalog;this.persistent=db!=null;
         favorites=new WorkbenchStore(db,"favorites");
         tasks=new WorkbenchStore(db,"removals"); paths=new WorkbenchStore(db,"paths");
         favorites.all(Favorite.class).values().forEach(f->pinned.put(f.trace().getStoryInstanceId(),f));
         empty=new ConcurrentHashMap<>(paths.all(Workbench.Path.class));
+        if(!demoEnabled) {
+            pinned.values().removeIf(f->WorkbenchDemo.isSample(f.trace().getAppName(),f.trace().getBuildId()) &&
+                    WorkbenchDemo.CLIENT.equals(f.trace().getInstanceId()));
+            empty.values().removeIf(p->WorkbenchDemo.isSample(p.appName(),p.buildId()));
+        }
         pending=new ConcurrentHashMap<>(tasks.all(Removal.class));
         pending.values().forEach(r->hidden.addAll(r.ids()));
     }
@@ -168,6 +173,7 @@ public final class WorkbenchData {
             if(!pending.containsKey(r.operationId())) return;
             var target=r.target();
             collector.removeExecutions(target.appName(),r.ids());
+            wb.removeSamples(r.ids());
             var touched=new HashSet<String>();
             for(var p:r.paths()) {
                 touched.add(p.storyId());

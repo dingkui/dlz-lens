@@ -16,7 +16,7 @@ public class TraceSearchService {
     private StoryCompiler compiler;
     private BuildIdentity build;
     private static final Set<String> FINDINGS = new HashSet<>(Arrays.asList(
-            "FAILED", "BUSINESS_FAILURE", "ERROR", "SLOW", "N_PLUS_ONE", "TX_HTTP_RISK", "LARGE_TRANSACTION", "REPEATED_READ", "SLOW_METHOD", "SLOW_REDIS"));
+            "FAILED", "EXECUTION_ERROR", "BUSINESS_FAILURE", "ERROR", "SLOW", "N_PLUS_ONE", "TX_HTTP_RISK", "LARGE_TRANSACTION", "REPEATED_READ", "SLOW_METHOD", "SLOW_REDIS"));
     public TraceSearchService(InMemoryStorage storage) { this.storage = storage; }
     public TraceSearchService(InMemoryStorage storage, StoryCompiler compiler, BuildIdentity build) {
         this(storage); this.compiler = compiler; this.build = build;
@@ -72,7 +72,8 @@ public class TraceSearchService {
     }
     boolean matches(RequestTrace t, TraceSearchQuery q) {
         if (text(q.getStoryInstanceId()) && !q.getStoryInstanceId().equals(t.getStoryInstanceId())) return false;
-        if (!contains(t.getRequestUrl(), q.getEndpoint()) && !contains(t.getRouteTemplate(), q.getEndpoint())) return false;
+        if (!contains(t.getRequestUrl(), q.getEndpoint()) && !contains(t.getRouteTemplate(), q.getEndpoint())
+                && !contains(t.getEntryMethodName(), q.getEndpoint())) return false;
         return remaining(t, q);
     }
     private boolean remaining(RequestTrace t, TraceSearchQuery q) {
@@ -98,23 +99,30 @@ public class TraceSearchService {
         }
         if (text(q.getFinding()) && !finding(t, q.getFinding().toUpperCase(Locale.ROOT))) return false;
         if (text(q.getKeyword())) {
-            String keyword = q.getKeyword();
-            if (!contains(t.getStoryInstanceId(), keyword) && !contains(t.getDistributedTraceId(), keyword)
-                    && !contains(t.getRequestUrl(), keyword) && !contains(t.getRouteTemplate(), keyword)
-                    && !contains(t.getRequestErrorMessage(), keyword)
-                    && !contains(t.getRequestErrorType(), keyword)
-                    && !contains(t.getEntryClassName(), keyword) && !contains(t.getEntryMethodName(), keyword)
-                    && t.getRecords().stream().noneMatch(r -> contains(r.getSql(), keyword)
-                        || contains(r.getDataSourceName(), keyword) || contains(r.getErrorType(), keyword)
-                        || contains(r.getErrorMessage(), keyword)
-                        || r.getCaller() != null && (contains(r.getCaller().getClassName(), keyword)
-                        || contains(r.getCaller().getMethodName(), keyword)))) return false;
+            for (String token : q.getKeyword().strip().split("\\s+"))
+                if (!matchesToken(t,token)) return false;
         }
         return true;
+    }
+    private boolean matchesToken(RequestTrace t, String token) {
+        return contains(t.getStoryInstanceId(), token) || contains(t.getDistributedTraceId(), token)
+                || contains(t.getAppName(), token) || contains(t.getInstanceId(), token)
+                || contains(t.getBuildId(), token) || contains(t.getBuildVersion(), token)
+                || contains(t.getRequestMethod(), token) || contains(t.getRequestUrl(), token) || contains(t.getRouteTemplate(), token)
+                || contains(t.getRequestErrorMessage(), token) || contains(t.getRequestErrorType(), token)
+                || contains(t.getEntryClassName(), token) || contains(t.getEntryMethodName(), token)
+                || t.getRecords().stream().anyMatch(r -> contains(r.getSql(), token)
+                    || contains(r.getDataSourceName(), token) || contains(r.getErrorType(), token)
+                    || contains(r.getErrorMessage(), token)
+                    || r.getCaller() != null && (contains(r.getCaller().getClassName(), token)
+                    || contains(r.getCaller().getMethodName(), token) || contains(ExecutionView.location(r), token)));
     }
     private boolean finding(RequestTrace t, String kind) {
         switch (kind) {
             case "FAILED": return t.getHttpStatus() >= 400 || t.getRequestErrorType() != null;
+            case "EXECUTION_ERROR": return !finding(t,"BUSINESS_FAILURE")
+                    && (t.isHasError() || text(t.getRequestErrorType()) || t.getHttpStatus()>=400
+                    || t.getRecords().stream().anyMatch(r -> !r.isSuccess() || "ROLLBACK".equals(r.getOperationType())));
             case "BUSINESS_FAILURE": return "BusinessFailure".equals(t.getRequestErrorType());
             case "ERROR": return t.isHasError();
             case "SLOW": return t.getTotalCostMs() >= slowRequestMs || t.isHasSlowSql() || finding(t, "SLOW_METHOD");

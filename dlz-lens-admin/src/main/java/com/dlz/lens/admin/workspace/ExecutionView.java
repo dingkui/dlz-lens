@@ -87,7 +87,7 @@ final class ExecutionView {
                 if(t.getHttpStatus()>0) facts.add("HTTP "+t.getHttpStatus());
                 if(!text(t.getRequestErrorMessage()).isBlank()) facts.add(t.getRequestErrorMessage());
             } else if(!error.isEmpty()) facts.add(error);
-            signature=error;
+            signature=business?key(error,text(t.getRequestErrorMessage())):error;
             if(failure!=null) {event=text(failure.getId()); pos=location(failure);}
             else if(rollback && (t.getRequestExceptionDetails()==null || t.getRequestExceptionDetails().isEmpty())) {
                 for(var r:records) if(r.getType()==ExecuteType.TX && "ROLLBACK".equals(r.getOperationType())) {

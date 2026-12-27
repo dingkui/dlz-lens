@@ -4,7 +4,8 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 
 module.exports = async ({ adminBase, password, clients, output }) => {
-    const browser = await chromium.launch({ headless: true, channel: process.env.LENS_BROWSER_CHANNEL || undefined });
+    const browser = await chromium.launch({ headless: true, channel: process.env.LENS_BROWSER_CHANNEL || undefined,
+        executablePath: process.env.LENS_BROWSER_EXECUTABLE || undefined });
     const page = await browser.newPage({ viewport: { width: 1440, height: 1080 } });
     const errors = [], failures = [], inspected = [];
     page.on('pageerror', error => errors.push(error.message));

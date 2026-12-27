@@ -25,6 +25,7 @@ public class LensAdminProperties {
     @Getter @Setter private boolean ingestionEnabled = false;
     @Getter @Setter private String ingestionToken = null;
     @Getter @Setter private boolean consoleEnabled = true;
+    @Getter @Setter private boolean demoEnabled = false;
     @Getter @Setter private String path = "/lens";
     @Getter @Setter private String username = null;
     @Getter @Setter private String password = null;

@@ -42,7 +42,10 @@ const route = t => `<span class="route"><span class="method">${esc(t.requestMeth
 const tone = k => !k ? '' : k==='SLOW'?'warn':'bad';
 const dot = k => `<span class="dot ${tone(k)}">${icon(k==='SLOW'?'clock':'close',15)}</span>`;
 const table = (cols,rows,cls='scroll') => `<div class="${cls}"><table><thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
-const runLink = (t,eventId) => link('detail',{id:t.storyInstanceId,event:eventId});
+const wideDesk=()=>document.body.classList.contains('wide');
+const canSplit=()=>wideDesk()&&['issues','records','favorites','data','business'].includes(page);
+const runLink = (t,eventId) => canSplit()?link(page,{...s,run:t.storyInstanceId,event:eventId}):
+    link('detail',{appName:t.appName||s.appName,id:t.storyInstanceId,event:eventId});
 const storyLink = (t,step) => link('business',{appName:t.appName,entryId:t.entryId,storyId:t.storyId,step});
 const rowGo = url => `tabindex="0" data-go="${esc(url)}"`;
 const themeKey = 'dlz-lens-mode';
@@ -52,10 +55,16 @@ function theme() {
     document.documentElement.classList.toggle('dark',mode==='dark'||mode==='auto'&&media.matches);
     return mode;
 }
-theme();
+function appearance() {
+    document.body.classList.toggle('wide',localStorage.getItem('dlz-lens-layout')!=='simple');
+    const density=localStorage.getItem('dlz-lens-density');
+    document.body.dataset.density=['compact','loose'].includes(density)?density:'medium';
+    theme();
+}
+appearance();
 media.addEventListener('change',theme);
 let page, s={}, auth, config, clients=[], apps=[], generation=0, detail, story, entry, preview, timer, monitor;
-let following = false, watermark, templates=false, cutoff;
+let following = false, watermark, templates=false, cutoff, favoriteTotal;
 const actions = Object.create(null), forms = Object.create(null);
 function message(text,button='',timeout=3600) {
     const el=$('#message');
@@ -97,6 +106,7 @@ function login() {
     modal.close();
     menu.hidden=stack.hidden=$('#message').hidden=true;
     detail=story=entry=auth=null;
+    clients=[];apps=[];
     header.innerHTML='';
     main.innerHTML=`<form id="login" class="card login space"><div class="brand">${logo} DLZ Lens</div>
         <label>用户名<input name="username" required autocomplete="username" autofocus></label>
@@ -120,6 +130,10 @@ function openDialog(title,html,wide=false) {
     modal.scrollTop=0;
 }
 modal.addEventListener('close',()=>{if(!modal.open)modal.innerHTML='';});
+function openTray(title,html) {
+    openDialog(title,html,true);
+    if(wideDesk()) modal.classList.add('tray');
+}
 function popup(html,x,y,node=menu) {
     node.innerHTML=html;
     node.hidden=false;
@@ -143,16 +157,39 @@ async function copy(value) {
     if(modal.open) modal.close();
     message('已复制');
 }
+function clientStatus(name) {
+    const nodes=clients.filter(c=>!c.demo&&(!name||c.appName===name));
+    if(!nodes.length&&clients.some(c=>c.demo&&c.appName===name)) return '示例客户端 · 离线数据';
+    const active=nodes.filter(c=>c.online);
+    const modes=unique(active.map(c=>c.applied?.fullUntil>Date.now()?'FULL':c.applied?.level));
+    const mode=active.some(c=>c.state==='PENDING')?'等待采集策略确认':
+        active.some(c=>c.state==='CONFLICT')?'客户端 ID 冲突':modes.length===1?
+        ({ERROR:'仅异常和业务失败',WARN:'仅异常和慢请求',LOG:'全量采集',FULL:'临时全量'})[modes[0]]:modes.length?'按客户端采集':'';
+    return nodes.length?join([active.length+'/'+nodes.length+' 客户端在线',mode]):'暂无客户端心跳';
+}
+function searchBar(hint,term='') {
+    return `<form class="search" id="search" role="search">${icon('search',16)}${input('keyword',hint,term,'type="search" maxlength="180" autocomplete="off"')}<kbd>/</kbd></form>`;
+}
 function nav() {
     const selected=['records','data','favorites','detail'].includes(page)?'records':page;
-    header.innerHTML=`<div class="nav"><a class="brand" href="#issues">${logo} DLZ Lens</a>
-        <nav class="tabs">${Object.entries({issues:'问题排查',records:'执行跟踪',business:'业务分析'}).map(([k,name])=>
-        `<a href="${esc(link(k))}" class="${selected===k?'on':''}">${name}</a>`).join('')}</nav>
-        <form class="search" id="search">${icon('search')}${input('keyword',innerWidth<720?'搜索或粘贴 ID':'搜接口、表名、异常或粘贴 ID',s.keyword,'type="search"')}<kbd>/</kbd></form>
-        ${btn('settings','','adjust',[],'muted','aria-label="设置" title="设置"')}</div>`;
+    const app=page==='home'?'':s.appName;
+    header.innerHTML=`<div class="nav"><a class="brand" href="${esc(link('home',{appName:''}))}">${logo} DLZ Lens</a>
+        <i class="sep"></i><label class="appPicker">${icon(app?'server':'apps',16)}
+        <select class="flat service" data-change="appName" aria-label="应用">
+        ${opt('','全部应用',app)}${apps.map(a=>opt(a,a,app)).join('')}</select></label>
+        <nav class="tabs" aria-label="主导航">${Object.entries({home:'首页',issues:'问题排查',records:'执行跟踪',business:'业务分析'}).map(([k,name])=>
+        `<a href="${esc(link(k,{appName:k==='home'?'':app}))}" ${selected===k?'class="on" aria-current="page"':''}>${name}</a>`).join('')}</nav>
+        <div class="navTools">${page==='home'?btn('intro','接入应用','plus',[],'connectApp'):
+        btn('capture',clientStatus(app),'',[],'clientState','title="采集设置"')}<i class="sep"></i>
+        ${btn('settings','设置','settings',[],'gear','aria-label="设置"')}</div></div>`;
 }
-const ranges={'1':'最近 1 小时','6':'最近 6 小时','24':'最近 24 小时','168':'最近 7 天',all:'全部时间'};
-const rangeSelect=()=>`<label class="row">${icon('clock',15)}${select('range',s.after||s.before?{...ranges,custom:'自定义时段'}:ranges,s.after||s.before?'custom':s.range,'flat','data-change="range" aria-label="时间范围"')}</label>`;
+const ranges={'0.25':'最近 15 分钟','1':'最近 1 小时','6':'最近 6 小时','24':'最近 24 小时','168':'最近 7 天',all:'全部时间'};
+function rangeSelect() {
+    const custom=s.after||s.before;
+    const choices=Object.keys(ranges).sort((a,b)=>(Number(a)||Infinity)-(Number(b)||Infinity));
+    return `<label class="row appsRange">${icon('clock',15)}<select class="flat" name="range" data-change="range" aria-label="时间范围">
+        ${choices.map(k=>opt(k,ranges[k],custom?'custom':s.range)).join('')}${custom?opt('custom','自定义时段','custom'):''}</select></label>`;
+}
 function query(extra={}) {
     const end=Number(s.to)||cutoff;
     const q={appName:s.appName,limit:500,from:s.range==='all'?null:end-3600000*Number(s.range || 1),to:end};
@@ -166,15 +203,7 @@ function query(extra={}) {
 const tabs=(choices,current,handler,counts)=>`<div class="tabs">${Object.entries(choices).map(([k,name])=>
     `<button class="${k===current?'on':''}" ${action(handler,k)}>${name}${counts?`<span class="badge">${counts[k]||0}</span>`:''}</button>`).join('')}</div>`;
 function scope(right='') {
-    const nodes=clients.filter(c=>!s.appName||c.appName===s.appName);
-    const active=nodes.filter(c=>c.online);
-    const modes=unique(active.map(c=>c.applied?.level));
-    const mode=active.some(c=>c.state==='PENDING')?'等待采集策略确认':
-        active.some(c=>c.state==='CONFLICT')?'客户端 ID 冲突':modes.length===1?({ERROR:'仅错误',WARN:'错误和警告',LOG:'全量日志'})[modes[0]]:modes.length?'按客户端采集':'';
-    return `<div class="head"><div class="row">${icon('server',21)}<select class="flat service" data-change="appName" aria-label="应用">
-        ${opt('','全部应用',s.appName)}${apps.map(a=>opt(a,a,s.appName)).join('')}</select>
-        <i class="sep"></i><span class="muted">${nodes.length?join([active.length+'/'+nodes.length+' 客户端在线',mode]):'暂无客户端心跳'}</span>
-        </div>${right||btn('capture','采集设置','adjust',[],'btn')}</div>`;
+    return right?'<div class="head moduleScope">'+right+'</div>':'';
 }
 function intro() {
     return `<div class="empty">${icon('plug',27)}<h2>接入应用，查看第一次执行</h2>
@@ -193,70 +222,115 @@ const empty=(title,sub,buttons='')=>`<div class="empty"><h2>${esc(title)}</h2><p
 async function issuesPage() {
     const kind=s.kind||'ALL';
     const r=await api('issues',query({kind}));
+    const first=r.items[0]?.storyInstanceId;
+    const selected=s.run||(!s.closed&&canSplit()&&innerWidth>1000?first:'');
     const list=r.items.map(t=>{
-        const facts=t.facts||[];
+        const facts=(t.facts||[]).slice(0,t.kind==='BUSINESS_FAILURE'?3:2);
         const count=t.occurrenceCount;
-        return `<div class="issue" ${rowGo(runLink(t))}>${dot(t.kind)}<div>
-            <div class="cause">${esc(facts[0]||kinds[t.kind])}</div>
-            <div class="facts">${route(t)}${[...facts.slice(1),t.location,!s.appName?t.appName:''].filter(Boolean).map(v=>' · '+esc(v)).join('')}</div>
-            </div><div class="right">
-            <button class="count ${tone(t.kind)}" ${action('occurrences',t.issueKey)}>${count} 次执行</button>
-            <div class="muted">${duration(t.totalCostMs)} · ${t.sqlCount} SQL · ${date(t.lastSeenAt,true)}</div></div>${icon('chevron',18)}</div>`;
+        return `<div class="issue ${selected===t.storyInstanceId?'selected':''}" data-id="${esc(t.storyInstanceId)}"
+            data-issue="${esc(t.issueKey)}" title="${join([...facts,t.location])}" ${rowGo(runLink(t))}>${dot(t.kind)}<div class="issueInfo">
+            <div class="cause">${route(t)}</div>
+            <div class="facts">${join([...facts,!s.appName?t.appName:''])}</div></div>
+            <span class="issueMeta mono">${esc(t.location)}</span><span class="issueMeta">${esc(t.instanceId)}</span>
+            <span class="issueMeta">${duration(t.totalCostMs)}</span><span class="issueMeta">${t.sqlCount} SQL</span>
+            <div class="right"><time class="muted">${date(t.lastSeenAt,true)}</time>
+            <button class="count" ${action('occurrences',t.issueKey,t.storyInstanceId)} title="查看同类执行">${count} 次</button></div></div>`;
     }).join('');
-    return scope()+`<section class="card"><div class="bar">${tabs(kinds,kind,'kind',r.counts)}<div class="actions">${rangeSelect()}${btn('refresh','','refresh',[],'muted','aria-label="刷新问题列表"')}</div></div>
-        ${list||(!apps.length?intro():empty('当前范围内没有'+(kind==='ALL'?'问题':kinds[kind]),
+    return `<section class="card problems" data-first="${esc(selected)}">
+        <div class="issueFind between">${searchBar('搜接口、异常、表名或现场 ID',s.keyword)}${rangeSelect()}</div>
+        <div class="bar">${tabs(kinds,kind,'kind',r.counts)}<div class="actions">${btn('refresh','','refresh',[],'muted','aria-label="刷新问题列表"')}</div></div>
+        <div class="issuesList">${list||(!apps.length?intro():empty('当前范围内没有'+(kind==='ALL'?'问题':kinds[kind]),
             '已检查 '+r.retainedCount+' 次执行。可调整时间范围，或查看全部执行记录。',
-            btn('tab','查看执行记录','group',['records'],'btn')+btn('example','查看示例现场','play')))}</section>
-        <div class="between note"><span>${icon('group',15)}已合并同一入口、同一位置的同类问题</span>
-        <span>${r.executionCount} 次执行 · ${r.total} 个问题${r.total>500?' · 仅显示最近 500 个':''}</span></div>`;
+            btn('tab','查看执行记录','group',['records'],'btn')+btn('example','查看示例现场','play')))}</div></section>
+        <footer class="between note issueFoot"><span>${r.executionCount} 次执行 · ${r.total} 个问题${r.total>500?' · 仅显示最近 500 个':''}</span>
+        ${list&&wideDesk()?'<span><kbd>↑</kbd> <kbd>↓</kbd>　切换问题</span>':'<span>已合并同一入口、同一位置的同类问题</span>'}</footer>`;
 }
 
-function tabBar(favorites) {
-    return `<div class="bar">${tabs({records:'执行记录',data:'数据访问',favorites:'已收藏'+(favorites==null?'':` <span class="badge">${favorites}</span>`)},page,'tab')}${rangeSelect()}</div>`;
+function tabBar(favorites=favoriteTotal) {
+    const period=page==='favorites'?'<small>全部时间</small>':rangeSelect();
+    return `<div class="bar">${tabs({records:'执行记录',data:'数据访问',favorites:'已收藏'+(favorites==null?'':` <span class="badge">${favorites}</span>`)},page,'tab')}${period}</div>`;
 }
 const fav=t=>btn('favorite','',t.favorite?'starOn':'star',[t.storyInstanceId,!t.favorite],'',
     `title="${t.favorite?'取消收藏':'收藏'}" aria-label="${t.favorite?'取消收藏':'收藏'}"`);
 const context=(type,app,id,saved=false)=>`data-context="${attr([type,app,id,saved])}"`;
 const more=(type,app,id,saved=false)=>btn('more','','dots',[type,app,id,saved],'muted','aria-label="更多操作"');
-const buildCell=t=>`<td ${context('BUILD',t.appName,t.buildId)} title="${esc(t.buildId)}">${esc(version(t))}</td>`;
+const buildCell=t=>`<td class="runBuild" ${context('BUILD',t.appName,t.buildId)} title="${esc(t.buildId)}">${esc(version(t))}</td>`;
 function rowsFor(list,short=false) {
-    return table(['执行时间 ↓',...short?[]:['接口 / 任务'],'客户端','版本','耗时',...short?[]:['SQL'],'操作'],
-        list.map(t=>`<tr ${rowGo(runLink(t,t.focusEventId))} ${context('EXECUTION',t.appName,t.storyInstanceId,t.favorite)}>
-        <td>${date(t.startTime)}</td>${short?'':`<td class="wrap">${route(t)}
-        <div class="muted ${tone(t.kind)}">${join([!s.appName?t.appName:'',...t.facts||[],t.location])}</div>
-        ${t.template?`<code>${esc(t.template)}</code> · ${t.matchCount} 次`:''}</td>`}
-        <td>${esc(t.instanceId || '—')}</td>${buildCell(t)}<td>${duration(t.totalCostMs)}</td>
-        ${short?'':`<td>${t.sqlCount}</td>`}<td>${fav(t)}<a href="${esc(runLink(t,t.focusEventId))}">查看详情 ${icon('chevron',13)}</a>
-        ${more('EXECUTION',t.appName,t.storyInstanceId,t.favorite)}</td></tr>`).join(''));
+    const columns=short?['执行时间 ↓','客户端','版本','耗时','操作']:
+        ['','执行时间 ↓','接口 / 任务','执行结果','客户端','版本','耗时','操作'];
+    return table(columns,list.map(t=>{
+        const url=runLink(t,t.focusEventId);
+        const result=join((t.facts||[]).slice(0,t.kind==='BUSINESS_FAILURE'?3:2))||(t.sqlCount?'执行了 '+t.sqlCount+' 条 SQL':t.httpStatus?'HTTP '+t.httpStatus:t.completeness==='OPEN'?'执行中':'执行结束');
+        return `<tr data-id="${esc(t.storyInstanceId)}" ${rowGo(url)} ${context('EXECUTION',t.appName,t.storyInstanceId,t.favorite)}>
+        ${short?'':`<td class="starCell">${fav(t)}</td>`}<td class="runTime">${date(t.startTime)}</td>
+        ${short?'':`<td class="wrap runRoute">${route(t)}${!s.appName?` <small>${esc(t.appName)}</small>`:''}
+            ${t.template?`<code>${esc(t.template)}</code> · ${t.matchCount} 次`:''}</td>
+        <td class="wrap runResult ${tone(t.kind)}" title="${join([...(t.facts||[]),t.location])}">${t.kind?dot(t.kind):''}<span>${result}</span></td>`}
+        <td class="runClient">${esc(t.instanceId || '—')}</td>${buildCell(t)}<td class="runCost">${duration(t.totalCostMs)}</td>
+        <td class="runActions">${short?fav(t):''}<a href="${esc(url)}">查看详情 ${icon('chevron',13)}</a>
+        ${more('EXECUTION',t.appName,t.storyInstanceId,t.favorite)}</td></tr>`;
+    }).join(''),short?'scroll':'scroll logGrid');
 }
-function filterForm() {
-    const advanced=['instanceId','buildId','minDurationMs','maxDurationMs','distributedTraceId','status','method','completeness'];
-    const expand=s.more || s.after || s.before || advanced.some(k=>s[k]);
-    return `<form class="filters row" id="filters">
-        ${input('keyword','接口、表名、异常或 ID',s.keyword,'class="grow" type="search"')}
-        ${select('triggerType',{'':'全部触发方式',...triggers},s.triggerType)}
-        ${select('finding',{'':'全部结果',FAILED:'请求失败',BUSINESS_FAILURE:'业务失败',ERROR:'事件异常',SLOW:'慢请求 / 慢调用',N_PLUS_ONE:'重复查询'},s.finding)}
-        ${btn('advanced','更多条件','adjust')}<button class="primary">查询</button>${btn('reset','重置')}
-        <div id="advanced" ${expand?'':'hidden'}><div class="row">
-        ${advanced.map((key,i)=>input(key,['客户端 ID','版本 ID','最低耗时 ms','最高耗时 ms','分布式 Trace ID','HTTP 状态码','请求方法','完整性'][i],s[key],key.endsWith('Ms')?'type="number" min="0"':'')).join('')}
-        <label>起始 ${input('after','起始时间',s.after,'type="datetime-local" step="1"')}</label>
-        <label>截止 ${input('before','截止时间',s.before,'type="datetime-local" step="1"')}</label>
-        </div></div></form>`;
+const quickFilters={'':'全部',EXECUTION_ERROR:'执行失败',BUSINESS_FAILURE:'业务失败',SLOW:'慢调用',N_PLUS_ONE:'N+1'};
+function filterForm(r) {
+    const advanced=['triggerType','minDurationMs','maxDurationMs','distributedTraceId','status','method','endpoint','completeness','after','before'];
+    const n=advanced.filter(key=>s[key]).length;
+    const expand=s.more==='1';
+    const field=(label,key,hint,attrs='')=>`<label>${label}${input(key,hint,s[key],attrs)}</label>`;
+    const choice=(label,key,options)=>`<label>${label}${select(key,options,s[key],'','aria-label="'+label+'"')}</label>`;
+    const instances=unique([...(r.instanceIds||[]),...clients.filter(c=>!s.appName||c.appName===s.appName).map(c=>c.instanceId),s.instanceId]);
+    const builds=r.builds||{};
+    const versions=unique([...Object.keys(builds),s.buildId]);
+    const selectors=`${select('instanceId',{'':'全部客户端',...Object.fromEntries(instances.map(v=>[v,v]))},s.instanceId,'','aria-label="客户端"')}
+        ${select('buildId',{'':'全部版本',...Object.fromEntries(versions.map(v=>[v,builds[v]&&builds[v]!==v?builds[v]+' · '+v:v]))},s.buildId,'','aria-label="版本"')}`;
+    return `<form class="filters" id="filters">
+        <div class="logFind">
+        <label class="search">${icon('search',15)}${input('keyword','搜现场 ID、接口、客户端、表名或异常，空格组合查询',s.keyword,'class="grow" type="search"')}</label>
+        ${btn('advanced','更多筛选'+(n?' ('+n+')':''),'adjust',[],'btn','aria-controls="advanced" aria-expanded="'+expand+'"')}
+        <button class="primary">查询</button>${btn('reset','重置')}</div>
+        <div id="advanced" ${expand?'':'hidden'}>
+        <div class="logChoices">${selectors}</div>
+        ${choice('触发来源','triggerType',{'':'全部来源',...triggers})}
+        ${choice('请求方式','method',{'':'全部方法',...Object.fromEntries(unique(['GET','POST','PUT','PATCH','DELETE','HEAD','OPTIONS',s.method]).map(v=>[v,v]))})}
+        ${field('HTTP 状态','status','如 500 或 5xx','list="logStatuses"')}
+        <datalist id="logStatuses"><option>2xx</option><option>3xx</option><option>4xx</option><option>5xx</option></datalist>
+        ${choice('采集完整性','completeness',{'':'全部',OPEN:'执行中',COMPLETE:'完整',PARTIAL:'部分',TIMED_OUT:'超时'})}
+        ${choice('诊断','finding',{...quickFilters,'':'全部诊断',FAILED:'请求失败',ERROR:'事件异常',SLOW_METHOD:'慢方法',TX_HTTP_RISK:'事务内 HTTP 调用',LARGE_TRANSACTION:'大事务'})}
+        ${field('接口 / 任务','endpoint','如 /order/list')}
+        ${field('链路 ID（Trace ID）','distributedTraceId','精确匹配','title="完整链路 ID，区分大小写"')}
+        <div class="costRange">耗时 (ms) ${input('minDurationMs','最小',s.minDurationMs,'type="number" min="0"')} 至 ${input('maxDurationMs','最大',s.maxDurationMs,'type="number" min="0"')}</div>
+        <div class="dateRange">${field('开始时间','after','开始时间','type="datetime-local" step="1"')}
+        ${field('截止时间','before','截止时间','type="datetime-local" step="1"')}<small>按执行开始时间筛选，采集仍在继续</small></div>
+        </div></form>`;
 }
 async function recordsPage() {
-    const r=await api('traces/search',query({favoriteOnly:page==='favorites'}));
-    const label=s.issueKey?'同一问题的执行记录':s.tableKey?'访问该表的执行记录':s.distributedTraceId?'同一分布式 Trace 下的执行':'';
-    return scope()+`<section class="card">${tabBar(r.favoriteCount)}${filterForm()}
-        <div class="between pad muted"><span>${label?btn('back','返回','back')+esc(label)+' · ':''}
-        ${s.after||s.before?'自定义时段 · ':s.to?'截至 '+date(s.to)+' · ':''}共 ${r.total} 条${r.total>500?'，仅显示最新 500 条，缩小范围可查更早记录':''}</span>
-        <div class="actions" ${s.to||s.before?'hidden':''}><span id="incoming" data-mark="${r.watermark}"></span>
-        ${btn('follow',following?'暂停跟随':'实时跟随',following?'pause':'play')}${btn('refresh','刷新','refresh')}</div></div>
-        ${r.traces.length?rowsFor(r.traces):!apps.length?intro():empty(page==='favorites'?'暂无收藏':'未找到执行记录',
-        page==='favorites'?'点击执行记录旁的星标即可收藏。收藏后会保护这条记录。':'可调整筛选条件，或检查客户端是否已连接。',btn('reset','清空筛选','refresh'))}</section>`;
+    const r=await api('traces/search',query({favoriteOnly:page==='favorites',includeOptions:true}));
+    if(page==='favorites') {
+        return `<section class="card logPage">${tabBar()}
+            <form id="savedSearch" class="between">${input('keyword','搜收藏中的接口、表名、客户端或现场 ID',s.keyword,'type="search"')}
+            <div class="actions"><small>共 ${r.total} 条${r.total>500?'，仅展示最新 500 条':''}</small>
+            <button class="btn">查询</button>${btn('reset','重置')}</div></form>
+            ${r.traces.length?rowsFor(r.traces):empty(s.keyword?'没有匹配的收藏':'暂无收藏',
+                s.keyword?'试试其他关键词。':'点击执行记录旁的星标即可收藏。',btn('tab','查看执行记录','sequence',['records'],'btn'))}
+            <footer class="logFoot">已收藏的记录受保护，取消收藏后才能删除。</footer></section>`;
+    }
+    const label=s.issueKey?'同一问题的执行记录':s.tableKey?'访问该表的执行记录':s.distributedTraceId?'同一链路的执行':'';
+    const fixed=s.to||s.before;
+    const monitorTools=`<div class="actions" ${fixed?'hidden':''}><span id="incoming" data-mark="${r.watermark}"></span>
+        ${btn('follow',following?'暂停跟随':'实时跟随',following?'pause':'play')}${btn('refresh','刷新','refresh')}</div>`;
+    return `<section class="card logPage">${tabBar()}${filterForm(r)}
+        <div class="between logShortcuts"><div class="actions">${Object.entries(quickFilters).map(([k,title])=>
+            btn('quick',title,'',[k],k===(s.finding||'')?'active':'','aria-pressed="'+(k===(s.finding||''))+'"')).join('')}</div>
+            ${s.to&&!s.before?btn('resumeLive','恢复实时','play'):monitorTools}</div>
+        ${label?`<div class="scopeLabel">${btn('back','返回','back')}${esc(label)}</div>`:''}
+        ${r.traces.length?rowsFor(r.traces):!apps.length?intro():empty('未找到执行记录',
+        '可调整筛选条件，或检查客户端是否已连接。',btn('reset','清空筛选','refresh'))}
+        <footer class="logFoot">共 ${r.total} 条${r.total>500?'，仅显示最新 500 条，缩小范围可查更早记录':''} ·
+        ${s.before?'历史查询':s.to?'截至 '+date(s.to):following&&!s.run?'每 3 秒检查新执行':'已暂停跟随'}</footer></section>`;
 }
 async function updateRecords(gen) {
-    const scroll=$('.scroll');
-    if(gen!==generation || document.hidden || modal.open || !menu.hidden || !$('#incoming')) return;
+    const scroll=$('.logGrid');
+    if(detail || gen!==generation || document.hidden || modal.open || !menu.hidden || !$('#incoming')) return;
     const data=await api('traces/search',query({favoriteOnly:page==='favorites',limit:1,sinceWatermark:watermark,to:Date.now()}));
     if(gen!==generation || !data.newCount) return;
     if(following && !scroll?.scrollTop && !document.activeElement.closest('form') && !modal.open && menu.hidden) return render(true);
@@ -267,34 +341,43 @@ const sqlLine=(statement,template)=>`<code>${esc(statement?.sql || template)}</c
 async function dataPage() {
     const tables=s.mode==='tables';
     const q=query({workbench:true,sort:s.sort||'count',tableName:s.tableName});
-    let content;
-    if(s.digest) {
-        const r=await api('digests/'+enc(s.digest)+'/executions',q,'GET',null,true);
-        const template=r.executions[0]?.template;
-        content=`<div class="space pad"><div class="between"><div class="row">
-            ${btn('resetDigest','返回热点 SQL','back')}<b>关联现场 <span class="badge">${r.total}</span></b></div>
+    const split=wideDesk(), key=tables?s.table:s.digest;
+    q.sqlKeyword=s.keyword;
+    delete q.keyword;
+    const [list,related]=await Promise.all([
+        (!key||split)?api(tables?'sql/tables':'digests',q):null,
+        key?api((tables?'sql/tables/':'digests/')+enc(key)+'/executions',q,'GET',null,true):null
+    ]);
+    let content='',panel='';
+    if(related) {
+        const r=related;
+        const template=!tables&&r.executions[0]?.template;
+        panel=`<div class="space pad"><div class="between"><div class="row">
+            ${btn('resetDigest',split?'关闭':'返回热点 SQL',split?'close':'back')}<b>${tables?'访问该表的执行记录':'关联现场'} <span class="badge">${r.total}</span></b></div>
             <span class="muted">${r.storyCount} 个故事 · SQL 执行 ${r.sqlCount} 次 · 耗时合计 ${duration(r.sqlCostMs)}</span></div>
             ${template?`<div class="row inset"><code class="grow">${esc(template)}</code>${btn('copyText','复制模板','copy',[template])}</div>`:''}</div>
             ${r.total?table(['执行时间 ↓','接口 / 故事','客户端','版本','SQL 次数','SQL 累计耗时','现场耗时','操作'],r.executions.map(t=>{
                 const url=runLink(t,t.firstEventId);
-                return `<tr ${rowGo(url)} ${context('EXECUTION',t.appName,t.storyInstanceId,t.favorite)}>
-                <td>${date(t.startTime)}</td><td class="wrap">${route(t)}<div class="muted">${esc(t.storyTitle)}</div></td>
+                return `<tr data-id="${esc(t.storyInstanceId)}" ${rowGo(url)} ${context('EXECUTION',t.appName,t.storyInstanceId,t.favorite)}>
+                <td>${date(t.startTime)}</td><td class="wrap">${route(t)}<div class="muted">${join([t.storyTitle,t.location])}</div></td>
                 <td>${esc(t.instanceId)}</td>${buildCell(t)}<td>${t.matchCount}</td><td>${duration(t.sqlCostMs)}</td>
                 <td>${duration(t.totalCostMs)}</td><td>${t.storyId?`<a href="${esc(storyLink(t,t.stepId))}">查看故事</a>`:'<small>未归入故事</small>'}
                 <a href="${esc(url)}">查看现场 ${icon('chevron',13)}</a>${more('EXECUTION',t.appName,t.storyInstanceId,t.favorite)}</td></tr>
                 <tr class="subrow"><td colspan="8"><div class="row">${sqlLine(t.statement,t.template)}
-                ${t.matchCount>1?btn('showSql','全部 '+t.matchCount+' 次','down',[t.storyInstanceId,t.template]):''}
-                ${t.statement?.sql?btn('copyText','复制 SQL','copy',[t.statement.sql]):''}</div></td></tr>`;
+                ${!tables&&t.matchCount>1?btn('showSql','展开其余 '+(t.matchCount-1)+' 条','down',[t.storyInstanceId,t.template]):''}
+                ${t.statement?.sql?btn('copyText','复制 SQL','copy',[t.statement.sql]):''}
+                ${!tables&&t.matchCount>1&&t.statement?.sql?btn('copySqlSet','复制全部','copy',[t.storyInstanceId]):''}</div></td></tr>`;
             }).join('')):empty('暂无关联现场','请调整时间范围。')}${r.hasMore?'<div class="foot">仅显示最近 500 条</div>':''}`;
-    } else {
-        const r=await api(tables?'sql/tables':'digests',q);
+    }
+    if(list) {
+        const r=list;
         const items=tables?r.tables:r.digests;
-        content=`<div class="pad between">${tabs({hot:'热点 SQL',tables:'按表反查'},tables?'tables':'hot','dataMode')}
-            <form class="row" id="sqlFilter">${tables?input('tableName','表名',s.tableName):''}${input('dataSource','数据源',s.dataSource)}
+        content=`<div class="sqlHead between">${tabs({hot:'热点 SQL',tables:'按表反查'},tables?'tables':'hot','dataMode')}
+            <form class="row" id="sqlFilter">${input('keyword','搜表名、SQL、接口或调用位置',s.keyword,'type="search"')}${tables?input('tableName','表名',s.tableName):''}${input('dataSource','数据源',s.dataSource)}
             ${select('operation',{'':'全部操作',SELECT:'SELECT',INSERT:'INSERT',UPDATE:'UPDATE',DELETE:'DELETE'},s.operation)}
             ${tables?'':select('sort',{count:'按执行次数',cost:'按累计耗时',avg:'按平均耗时'},s.sort)}
             <button class="btn">查询</button></form></div>
-            ${items.length?table([tables?'表名':'SQL 模板','数据源',tables?'操作类型':'平均耗时','SQL 次数','现场数','累计耗时','最近执行',''],
+            ${split&&items.length?hotRows(items,q,tables):items.length?table([tables?'表名':'SQL 模板','数据源',tables?'操作类型':'平均耗时','SQL 次数','现场数','累计耗时','最近执行',''],
             items.map(t=>{
                 const url=tables?link('records',{tableKey:t.tableKey,operation:s.operation,dataSource:s.dataSource,to:q.to}):link('data',{...s,digest:t.digestId,to:q.to});
                 return `<tr ${rowGo(url)}><td class="wrap"><code>${esc(tables?t.tableName:t.template)}</code></td><td>${esc(t.dataSource||'—')}</td>
@@ -302,11 +385,35 @@ async function dataPage() {
                 <td>${duration(t.sqlCostMs)}</td><td>${date(t.lastSeenAt,true)}</td><td>${icon('chevron',14)}</td></tr>`;
             }).join('')):empty('当前条件下没有 SQL','请调整时间范围或数据源。')}`;
     }
-    return scope()+`<section class="card">${tabBar()}${content}</section>`;
+    return `<section class="card accessPage">${tabBar()}${content}
+        ${panel&&split?`<section class="sqlDock">${splitter('sql')}${panel}</section>`:panel}</section>`;
 }
+function hotRows(items,q,tables) {
+    return `<div class="sqlGroups scroll"><table aria-label="${tables?'按表反查':'热点 SQL'}"><tbody>${items.map(t=>{
+        const url=link('data',{...s,...resetPane,digest:t.digestId,table:t.tableKey,to:q.to});
+        const source=tables?t.operations.join(' · '):t.locationCount>1?t.locationCount+' 个调用位置':t.location||t.dataSource;
+        return `<tr ${rowGo(url)} class="${(tables?t.tableKey===s.table:t.digestId===s.digest)?'selected':''}">
+            <td>${icon('group',17)}</td><td><code>${esc(tables?t.tableName:t.template)}</code>
+            <small>${join([source,'SQL 耗时合计 '+duration(t.sqlCostMs)])}</small></td>
+            <td>执行 ${t.sqlCount} 次</td><td><b>${t.executionCount} 个现场</b> ${icon('chevron',14)}</td></tr>`;
+    }).join('')}</tbody></table></div>`;
+}
+const digestRows=storyInstanceId=>api('investigation/case-sql',{storyInstanceId,digestId:s.digest});
 actions.showSql=async (el,storyInstanceId,template)=>{
-    const r=await api('investigation/case-sql',{storyInstanceId,digestId:s.digest});
-    openDialog('本次执行中的 SQL',r.map((v,i)=>`<div class="row inset"><b>${i+1}</b>${sqlLine(v.statement,template)}
+    const cell=el.closest('td');
+    const more=cell.querySelector('.moreSql');
+    if(more) {more.remove();el.innerHTML=icon('down')+esc(el.dataset.label);return;}
+    const r=await digestRows(storyInstanceId);
+    if(!el.isConnected||cell.querySelector('.moreSql')) return;
+    el.dataset.label=el.textContent;
+    el.innerHTML=icon('up')+'收起';
+    cell.insertAdjacentHTML('beforeend',`<div class="moreSql">${r.slice(1).map((v,i)=>
+        `<div class="row"><small>${i+2}</small>${sqlLine(v.statement,template)}
         ${v.statement?.sql?btn('copyText','复制 SQL','copy',[v.statement.sql]):''}
-        <a href="${esc(runLink({storyInstanceId},v.eventId))}">定位</a></div>`).join(''),true);
+        <a href="${esc(runLink({storyInstanceId},v.eventId))}">定位</a></div>`).join('')}</div>`);
+};
+actions.copySqlSet=async (el,id)=>{
+    const r=await digestRows(id);
+    if(!r.length||r.some(v=>!v.statement?.sql)) return message('部分 SQL 缺少可用参数，请展开后逐条复制。');
+    await copy(r.map(v=>v.statement.sql.replace(/;?\s*$/,';')).join('\n'));
 };

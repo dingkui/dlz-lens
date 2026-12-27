@@ -1,0 +1,422 @@
+/* Shared navigation and per-device workspace preferences. */
+body {--block:13px;--cell:10px;--stepH:48px;--navH:55px;--margin:20px}
+body[data-density=compact] {--block:8px;--cell:6px;--stepH:37px}
+body[data-density=loose] {--block:19px;--cell:15px;--stepH:58px}
+body.wide {padding-bottom:12px}
+.wide main,.wide .nav {width:calc(100% - var(--margin)*2);max-width:none}
+.wide main {padding-top:16px}
+.wide[data-page=home] main {width:calc(100% - clamp(36px,4.2vw,80px));padding-top:22px}
+.nav {height:var(--navH);gap:16px}
+.nav .brand {font-size:19px;flex:none;margin-right:0}
+.nav .brand svg {width:28px;height:28px}
+.nav .tabs {gap:27px;margin-left:clamp(4px,1.8vw,26px)}
+.appPicker,.navTools {display:flex;align-items:center;gap:9px}
+.appPicker {background:var(--bg);padding:2px 9px;border-radius:6px;min-width:0}
+.appPicker .service {font-size:14px;font-weight:580;letter-spacing:0;max-width:clamp(110px,16vw,260px);text-overflow:ellipsis}
+.appPicker svg {color:var(--muted)}
+.navTools {margin-left:auto;font-size:13px;flex:none}
+.navTools .clientState {font-size:12px;color:var(--muted);max-width:290px;overflow:hidden;display:inline-block;text-overflow:ellipsis}
+.navTools .gear {padding-inline:4px}
+.search {background:var(--paper);border-radius:6px}
+.search input {min-width:0}
+.appsRange {gap:5px;flex-wrap:nowrap;white-space:nowrap}
+.appsTable tbody th {position:static;background:transparent;white-space:normal}
+.appsTable tbody td {white-space:normal}
+.appsTable :is(a,button) {max-width:100%}
+.appsTable .appLatest .method {font-size:10px;line-height:15px;padding:1px 5px}
+.appsTable .appLatest .route {display:inline-flex;align-items:center}
+.appsTable .appMetric .appNumber.bad:hover {color:var(--error);background:var(--red-bg)}
+.appsTable .appMetric .appNumber.warn:hover {color:var(--slow);background:var(--orange-bg)}
+.appsTable .appLink, .appsTable .appLatest {box-sizing:border-box}
+.appsTable .appLink {overflow:hidden}
+.appsTable .appLatest.quiet {color:var(--muted)}
+.appsTable .appLatest .dot {transform:translateY(-12px)}
+.appsTable .appLatest .dot svg {width:12px}
+.appsTable .appName b {font-weight:630}
+.appsView .appName {min-width:0}
+.appsView .appName .badge {flex:none}
+.appsCard .appScroll {flex:auto}
+.appsCard .appsTable .appSort {padding-block:0}
+.appsCard .appLink small {white-space:normal}
+.appsView .empty button {font-size:13px}
+.appsToolbar .appsRange+.muted {margin-left:-8px}
+.appsToolbar .appModes {flex:none}
+.appsToolbar .search {margin-left:auto}
+.appsCard,.wide .card {border-radius:8px}
+.scopeTag {font-size:12px}
+.moduleScope {margin-bottom:10px}
+.issueFind {padding:12px 18px 0}
+.issueFind .search {width:min(430px,65%);margin:0;background:var(--bg)}
+.issueFind .search input {min-width:0}
+.issue {padding-block:var(--block);min-height:0}
+.issue .cause {font-size:15px}
+.issue .route {font-size:14px}
+.issue .facts {font-size:13px;line-height:1.5;font-family:inherit;color:var(--ink)}
+.issuesList .issue .dot {margin-top:2px}
+.issue .count {font-weight:500;color:var(--ink)}
+.issue.selected,.scroll .selected td {background:var(--chip)}
+.issue.selected,.scroll .selected td:first-child {box-shadow:inset 3px 0 var(--ink)}
+.bar .tabs {height:45px}
+.bar {min-height:46px;padding-inline:18px}
+.scroll td {padding-block:var(--cell)}
+.timeline .step>div {min-height:var(--stepH)}
+.timeline .step .rail {min-height:0}
+.timeline .step .right {display:flex;align-items:center;justify-content:flex-end}
+/* Filter labels remain next to their fields. The compact columns are used in the split list. */
+#filters {container:filter / inline-size;padding:10px 16px 5px;border:0;background:var(--paper);max-height:46vh;overflow:auto;flex:none;scrollbar-width:thin}
+#filters select,#filters input {height:32px;font-size:12px;width:126px;min-width:0;padding:5px 9px}
+.logFind,.logChoices,.dateRange,.costRange,#advanced label {display:flex;align-items:center;gap:9px;min-width:0;white-space:nowrap}
+.logFind .search {width:0;flex:1;margin:0;background:var(--bg);border-radius:6px}
+#filters .logFind .search input {width:0;flex:1;padding:0}
+.logFind button {height:32px;padding-inline:10px;font-size:13px}
+.logFind button:last-child {padding-inline:3px}
+#advanced {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,244px),1fr));align-items:center;padding:10px 13px;gap:9px 14px;border:1px solid var(--edge);border-radius:7px;background:var(--bg);margin-top:9px;font-size:12px}
+#filters #advanced :is(input,select) {width:0;flex:1}
+#advanced :is(.dateRange,.logChoices) {grid-column:1/-1;flex-wrap:wrap}
+.dateRange label {flex:1;min-width:min(100%,268px);max-width:304px}
+.logShortcuts,.scopeLabel {padding:5px 16px 9px;border-bottom:1px solid var(--rule);font-size:12px}
+.logShortcuts .active {font-weight:600}
+.logGrid .dot {width:14px;height:14px;vertical-align:middle;margin-right:7px}
+.logGrid .dot svg {width:12px}
+.logGrid td,.logGrid th {padding-block:calc(var(--cell) - 2px)}
+.logGrid .starCell {width:27px;padding-inline:11px 0}
+.logGrid :is(button,a) {padding:3px 4px;font-size:12px}
+.runActions,.runCost {text-align:right}
+.logGrid .runResult {width:28%;color:var(--muted)}
+.logGrid .runResult.bad {color:var(--error)}
+.logGrid .runResult.warn {color:var(--slow)}
+.logGrid .runRoute {width:30%}
+.runRoute>code {display:block}
+.runCost {font-weight:550}
+.logFoot {padding:10px 16px;font-size:12px;color:var(--muted)}
+.logPage>.empty {overflow:auto;flex:1}
+.logPage {container:logs / inline-size}
+#savedSearch {padding:10px 14px;border-bottom:1px solid var(--edge)}
+#savedSearch input {min-width:130px;width:0;flex:1;background:var(--bg);font-size:13px}
+@container filter (min-width:1200px) {#advanced {grid-template-columns:repeat(4,minmax(0,1fr))}}
+@container filter (min-width:1710px) {#advanced {grid-template-columns:1fr 1.1fr 1fr 1fr 1.16fr 1.35fr 1.55fr 1.37fr}}
+@container filter (max-width:535px) {
+    .logFind {gap:6px}
+    .logFind button {padding-inline:6px;font-size:12px}
+    #advanced {grid-template-columns:1fr}
+    .logFind .search {padding-inline:6px}
+    .dateRange label {max-width:none}
+}
+@container logs (max-width:940px) {
+    .logPage>.bar {flex-wrap:nowrap;padding-inline:12px;gap:7px}
+    .logPage>.bar .tabs {font-size:13px;gap:12px;overflow:auto}
+    .logPage #filters {padding-inline:12px}
+    .logShortcuts {padding:4px 10px 6px;gap:2px}
+    .logShortcuts button {font-size:12px;padding:4px 6px}
+    .logShortcuts .actions {gap:1px}
+    .logGrid table,.logGrid tbody {display:block;width:100%}
+    .logGrid thead,.logGrid .runActions a,.logGrid .runResult span:not(.dot),.logGrid .runRoute code {display:none}
+    .logGrid tr {display:grid;align-items:center;grid-template-columns:27px minmax(0,1fr) auto auto auto 26px;gap:3px 9px;padding:calc(var(--cell) - 1px) 9px;border-bottom:1px solid var(--rule);font-size:12px}
+    .logGrid td,.logGrid .starCell,.logGrid td.wrap {display:block;min-width:0;width:auto;padding:0;max-width:none;border:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+    .logGrid tr.selected {box-shadow:inset 3px 0 var(--ink);background:var(--chip)}
+    .logGrid tr.selected td:first-child {box-shadow:none}
+    .logGrid .starCell {grid-row:1/3;grid-column:1}
+    .logGrid .runRoute {grid-column:2/4;grid-row:1}
+    .logGrid .runResult {grid-column:4;grid-row:1;justify-self:end}
+    .logGrid .runTime {grid-column:2;grid-row:2;color:var(--muted)}
+    .logGrid .runClient {grid-column:3/5;grid-row:2;color:var(--muted);max-width:98px}
+    .logGrid .runBuild {grid-column:5;grid-row:2;color:var(--muted);max-width:85px}
+    .logGrid .runCost {grid-column:5;grid-row:1}
+    .logGrid .runActions {grid-column:6;grid-row:1/3}
+    .logGrid .runRoute .route {font-size:12.5px}
+    .logGrid .runTime,.logGrid .runClient,.logGrid .runBuild {font-size:11.5px}
+}
+@container logs (max-width:410px) {
+    .logPage>.bar {flex-wrap:wrap}
+    .logShortcuts {flex-wrap:wrap}
+    .logGrid tr {gap:4px}
+    .logGrid .runClient {max-width:60px}
+    .logGrid .runBuild {max-width:60px}
+}
+/* Entry, story and step share the same version scope. */
+.bizDesk {height:100%}
+.bizDesk.collapsed {grid-template-columns:1fr}
+.collapsed [data-axis] {display:none}
+.treePanel {background:var(--paper)}
+.deskList>.treePanel {flex:1}
+.treeSearch {padding:11px 16px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--rule)}
+.treeSearch .search {flex:1;min-width:0;background:var(--bg)}
+.treeSearch input {padding:5px 0}
+.treeSearch .row {gap:5px;flex-wrap:nowrap}
+.treeSearch select {max-width:126px;text-overflow:ellipsis}
+.treeScroll {padding:7px}
+.treeGroup .entry {gap:8px;font-size:13px;padding:12px;min-height:54px}
+.treeGroup .entry>span:first-of-type {flex:1;min-width:0}
+.treeGroup .entry small,.treeStory small {font-size:11px;overflow-wrap:anywhere}
+.treeChildren {margin:0 0 5px 17px;padding-left:17px;border-left:1px solid var(--edge)}
+.treeStory {display:flex;align-items:center;gap:5px;border-radius:6px;position:relative;font-size:13px;margin:2px 0}
+.treeStory.active {font-weight:600}
+.treeStory.active:before {content:"";position:absolute;left:-9px;top:6px;bottom:6px;width:3px;border-radius:2px;background:var(--ink)}
+.treeStory a {justify-content:flex-start;text-align:left;white-space:normal;flex:1;padding:8px;gap:10px;overflow-wrap:anywhere;min-width:0}
+.treeStory a .badge {flex:none}
+.treeStory a small {display:block;margin-top:4px}
+.bizDesk .story {display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
+.storyScroll {overflow:auto;flex:1;overscroll-behavior:contain;scrollbar-width:thin}
+.entryHead,.storyTitle {padding:13px 18px}
+.entryHead h1 {font-size:18px;overflow-wrap:anywhere}
+.entryHead h1 .route {font-size:15px}
+.entryHead p {font-size:13px;margin-top:4px}
+.storyTitle {padding-bottom:4px}
+.storyTitle h2 {font-size:16px;overflow-wrap:anywhere}
+.storyScroll .foot {border:0;padding:0 18px 12px;background:none;color:var(--muted)}
+.storyScroll .foot .between {justify-content:flex-start;font-weight:400}
+.storyScroll .foot p {color:var(--ink)}
+.stepsTitle {padding:13px 18px 0;border-top:1px solid var(--rule);font-size:13px}
+.storyScroll .step {grid-template-columns:24px minmax(0,1fr) minmax(88px,20%) auto;gap:10px;font-size:13px;align-items:stretch}
+.storyScroll .step .time {border:1px solid var(--edge);border-radius:50%;width:22px;height:22px;min-height:0;margin-top:14px;display:grid;place-items:center;padding:0;align-self:start;position:relative}
+.storyScroll .step .rail {display:none}
+.storyScroll .step .loc,.storyScroll .step code {font-size:11.5px}
+.storyScroll .step>div:nth-child(n+3) {padding:10px 0}
+@media(max-width:1000px) {
+    .wide .bizDesk {grid-template-columns:100%;position:relative}
+    .bizDesk:not(.hasSelection) .story {display:none}
+    .bizDesk.hasSelection .story {position:absolute;inset:0;z-index:4;background:var(--paper)}
+    .bizDesk .storyScroll .step {grid-template-columns:22px minmax(0,1fr) auto}
+    .bizDesk .step>div:nth-child(4) {display:none}
+    .treeSearch select {max-width:100px}
+}
+/* Data access keeps the selected statement visible above the matching executions. */
+.sqlHead {padding:9px 16px;gap:8px;border-bottom:1px solid var(--rule)}
+.sqlHead .tabs {padding:3px;background:var(--chip);border-radius:8px;height:35px;gap:3px;font-size:13px}
+.sqlHead .tabs button {padding:0 15px;border-radius:6px}
+.sqlHead .tabs .on {background:var(--paper);box-shadow:0 1px 3px #14181f20}
+.sqlHead .tabs .on:after {display:none}
+#sqlFilter {font-size:12px;gap:8px;min-width:0;max-width:100%}
+#sqlFilter :is(input,select) {width:104px;padding:6px 8px;height:32px}
+#sqlFilter input:first-child {width:245px;max-width:100%}
+.accessPage {container:access / inline-size}
+.wide .accessPage .scroll {min-height:0;max-height:none}
+.sqlGroups td {padding:calc(var(--cell) - 1px) 12px}
+.sqlGroups td:first-child {width:32px;color:var(--muted);padding:0 0 0 16px}
+.sqlGroups td:nth-child(2) {white-space:normal}
+.sqlGroups td:nth-child(n+3) {width:120px;text-align:right}
+.sqlGroups td:nth-child(3) {color:var(--muted)}
+.sqlGroups td:last-child {padding-right:18px}
+.sqlGroups td small {display:block;margin-top:4px}
+.sqlDock {height:clamp(155px,var(--sqlSize,43vh),68%)}
+.sqlDock>.pad {padding:6px 16px 10px;gap:7px}
+.sqlDock .inset {padding:5px 12px}
+.sqlDock .scroll {flex:1}
+.accessPage .subrow td {background:var(--paper);padding:0 18px 9px}
+.accessPage :is(td,th) {font-size:12px}
+.accessPage tr:has(+.subrow) td {border:0}
+.subrow .row {background:var(--bg);border-radius:5px;padding:2px 9px;gap:8px}
+.moreSql .row {margin-top:4px}
+.sqlDock a {padding-inline:4px}
+@container access (max-width:860px) {
+    .sqlHead {padding:6px 10px}
+    .sqlHead .tabs {height:30px}
+    #sqlFilter {flex:1;flex-wrap:nowrap}
+    #sqlFilter input:first-child {width:0;flex:1;min-width:108px}
+    #sqlFilter :is(select,input):not(:first-child) {display:none}
+    .sqlGroups td:nth-child(3),.sqlDock .space>.inset {display:none}
+    .sqlGroups td:last-child {padding:0 10px;width:72px}
+    .sqlGroups td:first-child {width:20px;padding-left:8px}
+    .sqlGroups td code {display:-webkit-box;-webkit-line-clamp:2;overflow:hidden;-webkit-box-orient:vertical}
+    .sqlDock .scroll table,.sqlDock .scroll tbody {display:block;width:100%}
+    .sqlDock thead {display:none}
+    .sqlDock tr {display:flex;align-items:center;flex-wrap:wrap;gap:5px 10px;padding:7px 12px}
+    .sqlDock tr.subrow {border-bottom:1px solid var(--rule);padding-top:0}
+    .sqlDock .scroll tr td {display:block;min-width:0;max-width:none;border:0;padding:0}
+    .sqlDock tr td:nth-child(2) {width:100%;order:-1}
+    .sqlDock tr td:nth-child(5):after {content:' 次'}
+    .sqlDock tr td:nth-child(6):before {content:'SQL '}
+    .sqlDock .subrow td,.sqlDock .subrow .row code {width:100%;flex:1 0 100%}
+    .sqlDock .subrow .row {gap:3px}
+}
+@container access (max-width:475px) {
+    #sqlFilter {flex-basis:100%}
+    .sqlDock .pad .muted {display:none}
+}
+/* The wide workspace fills the available height. Each data region scrolls independently. */
+body.wide:not([data-page=home]):has(.deskDetail,.problems,.logPage,.bizDesk,.accessPage) {padding:0}
+.wide main:has(.deskDetail,.problems,.logPage,.bizDesk,.accessPage) {
+    width:100%;height:calc(100dvh - var(--navH) - 1px);padding:0;background:var(--paper);
+    --divider:clamp(370px,var(--listSize,35%),calc(100% - 560px));
+}
+.wide main:has(.deskDetail),.bizDesk {display:grid;grid-template-columns:var(--divider) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.wide main:has(>.problems) {display:flex;flex-direction:column}
+.wide main.maximized {--divider:0px}
+main.maximized :is(.deskList,.treePanel) {visibility:hidden}
+.deskList,.deskDetail,.treePanel {min-width:0;position:relative;min-height:0;display:flex;flex-direction:column}
+.deskList,.treePanel {border-right:1px solid var(--edge);container:deskList / inline-size}
+.wide :is(.problems,.logPage,.accessPage,.bizDesk .card) {border:0;border-radius:0;box-shadow:none}
+.wide .problems,.wide .logPage,.wide .accessPage {display:flex;flex:1;flex-direction:column;min-height:0;height:100%}
+.wide .issuesList,.wide .logGrid,.wide .sqlGroups,.treeScroll {min-height:0;flex:1;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+.deskList .bar,.deskList .pad,.deskList .filters {padding-inline:13px}
+.deskList .tabs {gap:14px;font-size:13px;max-width:100%;overflow:auto}
+.deskList .bar .tabs {flex:1}
+.problems .bar {min-height:42px}
+.problems .bar .tabs {height:41px}
+.issue {grid-template-columns:18px minmax(0,1fr) minmax(100px,180px) 98px 72px 72px 68px;gap:12px;padding-block:calc(var(--block) - 2px)}
+.issue .dot {align-self:center;width:17px;height:17px}
+.issue .cause {margin-bottom:3px}
+.issue .right {display:grid;justify-items:end;gap:3px}
+.issue .count {padding:0;line-height:20px;font-size:12px}
+.issue .count:hover {text-decoration:underline}
+.issueMeta {color:var(--muted);overflow-wrap:anywhere;font-size:12px}
+.issue time,.issueFoot {font-size:12px}
+.issue.selected .facts {font-weight:600}
+.wide .logGrid {max-height:none}
+.wide .issueFoot,.wide .logFoot,.treeFoot {flex:none;border-top:1px solid var(--edge);padding:9px 16px;margin:0;color:var(--muted);font-size:12px;min-height:38px}
+.deskList .issueMeta {display:none}
+.deskList .issue {grid-template-columns:18px minmax(0,1fr) 58px;gap:10px;padding-inline:18px}
+.deskList .issue .route {font-size:13px}
+.deskList .issue .facts {font-size:12px;line-height:1.65}
+.deskList .issue .right {grid-column:auto}
+.deskList .issueFind {padding-inline:15px;flex-wrap:nowrap}
+.deskList .issueFind .search {flex:1;width:0}
+.deskList .issueFind input {padding:5px 0}
+.deskList .bar .tabs {overflow-y:hidden}
+.deskList .bar .tabs .badge {padding:1px 5px}
+.deskList .scroll {max-height:none}
+[data-axis] {position:absolute;z-index:3;display:grid;place-items:center;touch-action:none;user-select:none}
+[data-axis]:before {content:"";border-radius:2px;background:var(--edge)}
+[data-axis]:hover:before,[data-axis]:focus-visible:before {background:var(--muted)}
+[data-axis=list] {top:0;right:-4px;width:8px;height:100%;cursor:col-resize}
+[data-axis=list]:before {height:36px;width:3px}
+[data-axis=dock],[data-axis=sql] {left:0;top:-5px;height:9px;width:100%;cursor:row-resize}
+[data-axis=dock]:before,[data-axis=sql]:before {width:36px;height:3px}
+.deskDetail {container:detail / inline-size;isolation:isolate}
+.deskDetail .summary {flex:none;padding:14px 19px 7px;margin:0}
+.deskDetail .summary h1 {flex:1;flex-wrap:wrap;gap:5px 14px;min-width:150px}
+.deskDetail .summary h1 .route {font-size:19px}
+.deskDetail .summary h1 small {white-space:nowrap;letter-spacing:0}
+.deskDetail .summary h1 small b {font-weight:550;color:var(--ink)}
+.deskDetail .summary .primary {padding:5px 10px}
+.deskDetail .summary .sep,.traceTools .sep {height:12px}
+.deskDetail .actions,.traceTools .actions {font-size:12px;gap:5px}
+.deskDetail .actions :is(button:not(.primary),a) {padding-inline:5px}
+.traceMeta {display:flex;align-items:center;gap:5px 10px;color:var(--muted);font-size:12px;margin:6px 0;flex-wrap:wrap}
+.traceMeta>span {display:inline-flex;align-items:center;gap:5px;overflow-wrap:anywhere;min-width:0}
+.traceMeta button {padding:2px 0}
+.traceMeta .copyId {overflow:hidden;text-overflow:ellipsis;display:block;max-width:min(51%,265px);font-family:var(--mono)}
+.symptomBar {display:flex;align-items:center;gap:10px;padding:9px 12px;background:var(--bg);border-radius:6px;margin:10px 0 0;font-size:13px;overflow-wrap:anywhere}
+.symptomBar.bad {background:var(--red-bg);border:1px solid color-mix(in srgb,var(--error) 16%,transparent)}
+.symptomBar.warn {background:var(--orange-bg);border:1px solid color-mix(in srgb,var(--slow) 18%,transparent)}
+.symptomBar .dot {width:17px;height:17px;flex:none}
+.symptomBar .loc {margin-left:auto;color:inherit;flex:none;max-width:37%;font-size:11.5px;padding:0}
+.traceTools {min-height:42px;flex:none}
+.traceTools h3,.businessBar h3 {display:flex;align-items:center;gap:8px;font-size:13px}
+.deskDetail>.timeline {min-height:0;overflow:auto;flex:1;scrollbar-width:thin;overscroll-behavior:contain;font-size:13px;padding:3px 0 8px}
+.deskDetail .timeline .step {grid-template-columns:50px 18px minmax(0,1fr) clamp(118px,18cqw,185px) 82px;gap:9px;padding-inline:16px;scroll-margin:4px}
+.deskDetail .step>div:nth-child(n+3) {padding:6px 0}
+.deskDetail .step .time {padding-top:0;align-content:center;font-size:11.5px}
+.deskDetail .step .rail {align-items:center}
+.deskDetail .step .rail :is(i,.dot) {margin:0;flex:none}
+.deskDetail .step .rail .dot {width:18px;height:18px}
+.deskDetail .step code {font-size:12px}
+.deskDetail .step.focus {box-shadow:none}
+.deskDetail .step .right button {font-size:12px;padding:5px 2px}
+.deskDetail .timeline .step .loc {font-size:11.5px}
+.deskDetail .step.bad .loc,.deskDetail .step.warn .loc {color:inherit;font-weight:550}
+.deskDetail .step.rollback {background:none}
+.deskDetail .rollbackResult,.deskDetail .failureMessage {font-size:12px;color:var(--ink)}
+.deskDetail .failureMessage:not(:empty) {margin-block:7px}
+.deskDetail .step.rollback .dot {color:var(--error);background:var(--paper)}
+#runDock,.deskDetail #chainPanel,.sqlDock {flex:none;position:relative;border-top:1px solid var(--edge);background:var(--paper);display:flex;flex-direction:column;min-height:0}
+#runDock.opened {height:clamp(118px,var(--dockSize,24vh),46%)}
+#runDock .bar,.businessBar {min-height:40px}
+#runDock .tabs {height:39px;gap:20px;font-size:13px}
+#runDock .tabs button {gap:6px}
+#runDock .muted {font-size:12px}
+.dockBody,.deskDetail #chainPanel .scroll {min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.dockBody pre {border:none;border-radius:0;max-height:none}
+.sqlItem.selected {background:var(--chip);box-shadow:inset 3px 0 var(--ink)}
+.sqlItem {padding:7px 18px;border-bottom:1px solid var(--rule);font-size:12px}
+.dockBody .scroll,.deskDetail #chainPanel .scroll {max-height:none;min-height:0}
+.dockBody .scroll {overflow:visible}
+:is(#runDock,#chainPanel) table {font-size:12px}
+:is(#runDock,#chainPanel) :is(th,td) {padding:6px 10px}
+:is(#runDock,#chainPanel) :is(th,td):first-child {padding-left:18px}
+:is(#runDock,#chainPanel) :is(th,td):last-child {text-align:right;padding-right:18px}
+:is(#runDock,#chainPanel) td.mono {max-width:150px;text-overflow:ellipsis;overflow:hidden;font-size:11.5px}
+:is(#runDock,#chainPanel) td :is(button,a) {padding:0;font-size:12px}
+:is(#runDock,#chainPanel) .selected td:first-child {box-shadow:none}
+#chainPanel {margin-top:10px}
+.deskDetail #chainPanel {height:clamp(128px,var(--dockSize,29vh),48%);margin:0}
+#chainPanel .pad {padding:6px 16px}
+#chainPanel .scroll {min-height:0;max-height:30vh}
+#chainPanel td {max-width:180px;overflow-wrap:anywhere;white-space:normal}
+#chainPanel td:nth-child(1) {min-width:137px}
+#chainPanel td:nth-child(2) {min-width:125px}
+#chainPanel .route {font-size:12px}
+#chainPanel .pad .actions {overflow-wrap:anywhere}
+.detailTool {position:absolute;inset:0;z-index:4;background:var(--paper);overflow:auto}
+.detailTool #ai {height:calc(100dvh - 290px)}
+.detailTool .space {align-content:start}
+dialog.tray {position:fixed;top:auto;bottom:0;left:0;right:0;width:min(100%,1300px);max-width:100%;max-height:62vh;margin:0 auto;border-radius:14px 14px 0 0}
+dialog.tray::backdrop {background:#13182024}
+dialog.tray .scroll {max-height:40vh}
+@media(max-width:1000px) {
+    .issueMeta,[data-axis=list] {display:none}
+    .issue {grid-template-columns:18px minmax(0,1fr) 70px}
+    .deskDetail .summary {padding:9px 12px}
+    .deskDetail .summary h1 .route {font-size:15px}
+    .deskDetail .traceMeta {gap:3px 6px}
+}
+@media(max-width:1120px) {
+    .navTools .clientState {max-width:142px}
+    .nav .tabs {gap:18px;margin-left:0}
+    .nav {gap:12px}
+}
+@media(max-width:1000px) {
+    body {--margin:13px}
+    .navTools .clientState,.navTools .sep {display:none}
+    .wide main:has(.deskDetail) {display:block;position:relative}
+    .deskList {height:100%}
+    .deskDetail {position:absolute;inset:60px 0 0;z-index:4;background:var(--paper);border-radius:12px 12px 0 0;border-top:1px solid var(--edge);box-shadow:0 -12px 38px #181f291c}
+}
+@media(max-width:780px) {
+    body {--navH:94px}
+    .nav {flex-wrap:wrap;padding-top:8px;gap:4px 9px}
+    .nav .tabs {height:42px;order:4;width:100%;justify-content:space-between;gap:10px}
+    .nav .brand {font-size:17px}
+    .nav .brand svg {width:23px;height:23px}
+    .nav .appPicker {padding:2px 5px;gap:5px}
+    .appPicker .service {font-size:13px;max-width:30vw}
+    .navTools .connectApp,.nav .sep {display:none}
+    .appsToolbar .appsRange+.muted {display:none}
+    .appsView .appsToolbar .search {max-width:100%;flex:1 0 100%;width:100%}
+    .appsTable .appMetric .appNumber {padding:2px 4px}
+    .deskDetail {padding:0;overflow:auto}
+    .deskDetail .summary {padding:8px 12px 4px}
+    .deskDetail .summary .between {gap:3px}
+    .deskDetail .summary .actions {margin-left:auto}
+    .deskDetail .traceMeta {font-size:11px}
+    .symptomBar {flex-wrap:wrap;gap:5px;padding:6px 9px}
+    .symptomBar .loc {max-width:100%}
+    .symptomBar strong {flex:1;min-width:150px}
+    #runDock .dockBody td {white-space:nowrap}
+    #runDock .dockBody td:nth-child(5),#runDock .dockBody th:nth-child(5) {display:none}
+    #runDock .dockBody :is(td,th) {padding-inline:6px;font-size:11px}
+    .deskDetail .step .rail {grid-row:1/3}
+    .deskDetail .traceMeta .sep,#runDock .muted {display:none}
+    .deskDetail .timeline {min-height:116px}
+    .deskDetail .traceTools {padding:5px 10px;gap:4px}
+    .deskDetail .traceTools .actions {gap:3px}
+    .deskDetail .traceTools .actions svg {display:none}
+    .deskDetail .timeline .step>div:nth-child(n+3) {min-height:0}
+    #runDock .bar {padding:0 10px;gap:4px}
+    #runDock .tabs {gap:10px;font-size:12px;overflow:auto;flex:1}
+    #runDock .tabs .badge {padding:1px 3px}
+    .issue .right {grid-column:auto}
+    .issueFind {flex-wrap:nowrap}
+    .deskDetail .timeline .step {grid-template-columns:40px 16px minmax(0,1fr) auto;gap:4px}
+    .deskDetail .step>div:nth-child(3) {grid-column:3/5}
+    .deskDetail .step>div:nth-child(4) {grid-column:3}
+    .deskDetail .step>div:nth-child(5) {grid-column:4}
+    .deskList .issue {grid-template-columns:16px minmax(0,1fr) 78px}
+    .settingsPane .space {padding:10px}
+    .choiceRow button {padding:6px}
+    .deskList .issueFind {flex-wrap:nowrap}
+}
+@media(max-width:380px) {
+    .navTools .gear svg,.nav .appPicker svg {display:none}
+    .nav .appPicker {max-width:32vw}
+}

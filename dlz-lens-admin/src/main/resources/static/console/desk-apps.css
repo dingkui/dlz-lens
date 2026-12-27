@@ -1,0 +1,144 @@
+/* The first level is a sortable directory. The counts link to scoped lists. */
+body {
+  --fg:var(--ink); --sub:var(--muted); --type:var(--ink); --faint:var(--muted); --desk:var(--bg);
+  --line:var(--rule); --hover:color-mix(in srgb,var(--paper) 45%,var(--bg)); --soft:var(--chip);
+  & .appsView {min-width:0}
+  & .appsTable {white-space:normal}
+  & .appsTable tr:hover td {background:transparent}
+  & .appLatest,& .appLink {white-space:normal;justify-content:flex-start;color:var(--ink);border-radius:0}
+  & .appsTable a:hover,& .appSort:hover {background:transparent}
+  & .appLatest .dot {flex:none;width:15px;height:15px}
+  & .appsToolbar .search {flex:1;min-width:0}
+  & .appIdentity .badge {font-family:inherit}
+  & .appLatest .route {min-width:0}
+  & .appModes button {line-height:1.5}
+  & .appsView{--padapp:22px;--appH:79px;--numSize:18px;--metaApp:12px}
+  &[data-density=compact] .appsView{--appH:65px;--numSize:16px;--padapp:18px}
+  &[data-density=loose] .appsView{--appH:93px;--numSize:19px;--padapp:26px}
+  &.wide .appsView{max-height:calc(100dvh - 100px);min-height:0;display:flex;flex-direction:column}
+  & .appsToolbar{display:flex;align-items:center;gap:16px;margin-bottom:17px}
+  & .appsToolbar h1{font-size:21px;white-space:nowrap;flex:none}
+  & .appsToolbar .appsRange{white-space:nowrap;font-weight:500;font-size:13px;padding-right:1px}
+  & .appsToolbar .search{max-width:330px;margin-left:auto;background:var(--paper)}
+  & .appsToolbar .search kbd{background:var(--desk)}
+  & .appModes{display:flex;align-items:center;gap:2px;background:color-mix(in srgb,var(--sub) 9%,transparent);padding:3px;border-radius:8px}
+  & .appMode{padding:4px 12px;display:inline-flex;align-items:baseline;justify-content:center;gap:6px;font-weight:510;font-size:13px;white-space:nowrap;color:var(--sub);border-radius:6px}
+  & .appMode span{font-size:12px;font-weight:550;font-variant-numeric:tabular-nums}
+  & .appMode:hover{color:var(--fg)}
+  & .appMode[aria-pressed="true"]{background:var(--paper);color:var(--fg);font-weight:630;box-shadow:0 1px 3px #00000019,0 0 1px #00000022}
+  & .appsCard{min-height:0;display:flex;flex-direction:column;overflow:hidden}
+  & .appScroll{min-height:0;overflow:auto;scrollbar-width:thin;background:var(--paper)}
+  & .appsTable{width:100%;table-layout:fixed;border-spacing:0;border-collapse:separate;color:var(--type)}
+  & .appsTable .appIdCol{width:24%}
+  & .appsTable .appFactCol{width:30%}
+  & .appsTable :is(th,td){text-align:center;vertical-align:middle;padding:0;border-bottom:1px solid var(--line);font-weight:400}
+  & .appsTable :is(th,td):is(:first-child,:last-child){text-align:left}
+  & .appsTable thead th{position:sticky;top:0;z-index:1;background:var(--hover);border-color:var(--edge);color:var(--sub);white-space:nowrap}
+  & .appsTable tbody tr:last-child>*{border-bottom:0}
+  & .appsTable tbody tr:hover{background:var(--hover)}
+  & .appSort{position:relative;display:inline-flex;align-items:center;justify-content:center;font-size:13px;min-height:44px;font-weight:510;gap:4px;padding-inline:2px}
+  & .appSort svg{color:var(--faint);opacity:.68}
+  & .appsTable th:first-child .appSort{padding-left:var(--padapp)}
+  & .appsTable th:last-child .appSort{padding-left:var(--padapp)}
+  & .appsTable th:not(:first-child,:last-child) .appSort svg{position:absolute;left:100%}
+  & .appsTable :is(.appSort:hover,th:not([aria-sort="none"]) .appSort){color:var(--fg)}
+  & .appsTable :is(.appSort:hover,th:not([aria-sort="none"]) .appSort) svg{opacity:1;color:var(--fg)}
+  & .appsTable button:focus-visible{outline-offset:-2px}
+  & .appLink,& .appLatest{width:100%;min-height:var(--appH);display:flex;align-items:center;text-align:left;gap:12px;padding:10px 0 10px var(--padapp)}
+  & .appGlyph{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;flex:none;color:var(--sub);background:var(--soft)}
+  & .appIdentity,& .appFact{display:flex;flex-direction:column;gap:5px;min-width:0}
+  & .appIdentity small,& .appName{display:flex;align-items:center;gap:7px}
+  & .appIdentity small{font-size:var(--metaApp);white-space:nowrap;color:var(--sub)}
+  & .appName b{color:var(--fg);font-weight:630;font-size:16px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+  & .appLink:hover b,& .appLatest:not(.quiet):hover .appCause{text-decoration:underline;text-underline-offset:3px}
+  & .appNumber,& .appZero{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:36px;font-size:var(--numSize);font-weight:590;border-radius:7px;padding:4px 9px}
+  & .appNumber{text-decoration:none}
+  & .appNumber.normal{font-weight:530;color:var(--fg)}
+  & .appNumber:hover,& .appNumber:focus-visible{background:var(--chip);text-decoration:underline;text-underline-offset:4px}
+  & .appZero{color:var(--faint);font-weight:400;font-size:calc(var(--numSize) - 2px)}
+  & .metricName{display:none}
+  & .appLatest{gap:9px;padding-inline:var(--padapp);font-size:13px}
+  & .appFact{flex:1;gap:4px}
+  & .appLatest .dot{flex:none;align-self:center;transform:translateY(-12px)}
+  & .appLatest>svg{color:var(--faint);margin-left:auto}
+  & .appLatest:hover>svg{color:var(--fg);transform:translateX(2px)}
+  & .appReq{display:flex;align-items:center;justify-content:space-between;gap:7px}
+  & .appReq .route{font-size:13px;font-weight:560;gap:6px}
+  & .appReq .method{font-size:10px;line-height:18px}
+  & .appReq time{font-size:12px;color:var(--sub)}
+  & .appLatest.quiet{color:var(--sub);gap:12px}
+  & .appLatest.quiet small{color:var(--faint)}
+  & .appCause{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--type)}
+  & .appsNote{display:flex;align-items:center;gap:7px;flex:none;line-height:1.65;font-size:12px;color:var(--sub);padding:12px var(--padapp);border-top:1px solid var(--line);background:var(--hover)}
+  & .connectApp{color:var(--type);font-size:13px;gap:5px;font-weight:510}
+  @media (max-width:1200px){
+    & .appsView{--padapp:16px}
+    & .appLink{gap:9px}
+    & .appGlyph{width:30px;height:30px}
+    & .appName b{font-size:15px}
+    & .appIdentity small{font-size:11.5px;gap:5px}
+    & .appLatest{gap:7px}
+    & .appsTable .appFactCol{width:31%}
+    & .appSort{font-size:12.5px}
+  }
+  @media (max-width:1070px){
+    & .appsView{--padapp:14px}
+    & .appGlyph{display:none}
+    & .appReq time{font-size:11px}
+    & .appLatest>svg{display:none}
+    & .appLatest.quiet{flex-direction:column;align-items:flex-start;justify-content:center;gap:4px}
+    & .appSort{font-size:12px}
+    & .appReq .route{font-size:12px}
+    & .appCause{font-size:12px}
+    & .appsTable th:nth-child(2) .appSort svg{display:none}
+    & .appsToolbar .search{max-width:270px}
+  }
+  @media (max-width:920px){
+    & .appsToolbar{gap:12px}
+    & .appsToolbar .search{max-width:230px}
+    & .appIdentity small{white-space:normal;flex-wrap:wrap;line-height:1.35}
+    & .appIdentity .mid{display:none}
+    & .appReq time{display:none}
+    & .appsTable .appFactCol{width:27%}
+    & .appSort svg{display:none}
+    & .appLatest{padding-right:10px;gap:4px}
+    & .appName b{font-size:14px}
+    & .appCause{white-space:normal;overflow-wrap:anywhere}
+    & .appLatest .method{min-width:25px;font-size:9px;padding:0 3px}
+    & .appMetric .appNumber{font-size:15px}
+  }
+  @media (max-width:770px){
+    & .appsToolbar{flex-wrap:wrap;gap:12px 8px;margin-bottom:12px}
+    & .appsToolbar h1{font-size:18px}
+    & .appsToolbar .search{order:4;flex:1 0 100%;max-width:none}
+    & .appsToolbar .appsRange{margin-left:auto;padding-inline:1px}
+    & .appMode{padding:3px 9px}
+    &.wide .appsView{max-height:calc(100dvh - 115px)}
+    & .appsTable,& .appsTable tbody{display:block}
+    & .appsTable colgroup,& .appsTable thead{display:none}
+    & .appsTable tbody tr{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:13px 14px 10px;gap:9px 0;border-bottom:1px solid var(--edge)}
+    & .appsTable tbody tr:last-child{border-bottom:none}
+    & .appsTable tbody :is(td,th){border:none}
+    & .appsTable tbody tr>:is(th,.appRecent){grid-column:1/-1}
+    & .appLink,& .appLatest{padding:0;min-height:auto}
+    & .appGlyph,& .appIdentity .mid,& .appReq time,& .appLatest>svg{display:inline-flex;align-items:center;justify-content:center}
+    & .appIdentity{gap:2px}
+    & .appName b{font-size:15px}
+    & .appLatest,& .appLatest.quiet{flex-direction:row;align-items:center;gap:8px;background:var(--hover);padding:7px 10px;border-radius:6px}
+    & .appLatest.quiet{justify-content:flex-start;font-size:12px}
+    & .appLatest .dot{transform:translateY(-11px)}
+    & .metricName{display:block;color:var(--sub);font-size:11px}
+    & .appMetric .appNumber,& .appZero{min-height:26px;min-width:36px;padding:2px}
+    & .appsNote{align-items:flex-start;font-size:11px;padding:8px 12px}
+    & .appsNote svg{margin-top:2px}
+  }
+  @media (max-width:490px){
+    & .appMode{font-size:12px;padding:4px 7px;gap:3px}
+    & .appsToolbar .appsRange{font-size:12px;gap:3px}
+    & .appsToolbar .appsRange svg{width:13px}
+    & .appsToolbar h1{font-size:17px}
+    & .appsView .appModes{padding:2px}
+    & .appMetric .metricName{font-size:10.5px}
+    & .appsTable tbody tr{padding-inline:8px}
+  }
+}

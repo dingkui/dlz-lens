@@ -154,7 +154,7 @@ td button {font-size:12px}
 .subrow td {background:var(--bg);padding:10px 20px}
 .subrow code {flex:1}
 .columns {display:grid;grid-template-columns:255px minmax(0,1fr);align-items:start;gap:18px}
-aside {padding:7px;max-height:calc(100dvh - 165px);overflow:auto!important}
+.columns aside {padding:7px;max-height:calc(100dvh - 165px);overflow:auto!important}
 .entry {width:100%;white-space:normal;text-align:left;justify-content:space-between;padding:12px;overflow-wrap:anywhere}
 .entry.filtered {display:none}
 .entry small {display:block;margin-top:4px}
@@ -215,7 +215,7 @@ dialog .error:empty {display:none}
     .bar {padding-block:5px}
     .bar .tabs {height:42px}
     .columns {display:block}
-    aside {max-height:200px;margin-bottom:12px}
+    .columns aside {max-height:200px;margin-bottom:12px}
     .step,.story .step {grid-template-columns:43px 17px minmax(0,1fr) auto;gap:0 7px;padding:4px 10px}
     .step .rail {grid-row:1/3;grid-column:2}
     .step>div:nth-child(3) {grid-column:3/5;border:none;padding-bottom:4px;min-height:40px}

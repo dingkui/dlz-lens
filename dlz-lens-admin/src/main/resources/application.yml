@@ -11,6 +11,7 @@ dlz:
   lens:
     app-name: dlz-lens-admin
     build-version: 0.9.2
+    demo-enabled: ${DLZ_LENS_DEMO_ENABLED:true}
     path: ${DLZ_LENS_PATH:/lens}
     username: ${DLZ_LENS_USERNAME:lens}
     password: ${DLZ_LENS_PASSWORD:dlz2026}

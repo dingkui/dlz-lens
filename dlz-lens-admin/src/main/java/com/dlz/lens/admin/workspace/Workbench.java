@@ -13,6 +13,8 @@ import static com.dlz.lens.admin.workspace.ExecutionView.*;
 public final class Workbench implements AutoCloseable {
     private final AdminEventProcessor collector;
     private final TraceSearchService filters;
+    private final BusinessCatalog catalog;
+    private final WorkbenchDemo demo;
     private final Map<RequestTrace,ExecutionView> cache = Collections.synchronizedMap(new WeakHashMap<>());
     private final AtomicLong sequence = new AtomicLong(System.currentTimeMillis());
     private final long slow;
@@ -23,14 +25,17 @@ public final class Workbench implements AutoCloseable {
 
     public Workbench(AdminEventProcessor collector, LensAdminProperties properties, EvidenceDatabase db, BusinessCatalog catalog) {
         this.collector=collector;
+        this.catalog=catalog;
         filters=new TraceSearchService(collector.getStorage(),collector.getStoryEngine().getCompiler(),
                 collector.getStoryEngine().getBuildIdentity()).slowRequests(properties.getSlowRequestThresholdMs());
         slow=Math.max(1,properties.getSlowRequestThresholdMs());
-        data=new WorkbenchData(collector,db,this,catalog);
+        data=new WorkbenchData(collector,db,this,catalog,properties.isDemoEnabled());
         notes=new StoryNotes(this,db);
         collector.addTraceFinalizationListener(t->cache.remove(t));
         collector.setWorkbench(this);
-        if(catalog!=null) catalog.bindWorkbench(this);
+        if(catalog!=null) catalog.bindWorkbench(this,properties.isDemoEnabled());
+        demo=properties.isDemoEnabled()?new WorkbenchDemo(collector,db,catalog):null;
+        if(demo!=null) demo.describeSamples(this);
         data.start();
     }
     public void close() { data.close(); }
@@ -40,7 +45,9 @@ public final class Workbench implements AutoCloseable {
         if(wb!=null && wb.data.hidden(id)) return null;
         RequestTrace t=collector.getStorage().getTrace(id);
         if(t!=null && id.equals(t.getStoryInstanceId())) return t;
-        return wb==null?null:wb.data.retained(id);
+        if(wb==null) return null;
+        if(wb.demo!=null && wb.demo.get(id)!=null) return wb.demo.get(id);
+        return wb.data.retained(id);
     }
     ExecutionView view(RequestTrace t) {
         if(!t.isEvidenceFinalized()) return new ExecutionView(t,collector.getStoryEngine().getCompiler(),slow,0);
@@ -62,18 +69,35 @@ public final class Workbench implements AutoCloseable {
     List<RequestTrace> retained() {
         Map<String,RequestTrace> all=new LinkedHashMap<>();
         for(var t:data.history()) all.put(t.getStoryInstanceId(),t);
+        if(demo!=null) for(var t:demo.rows()) all.put(t.getStoryInstanceId(),t);
         for(var t:collector.getStorage().getAllTraces()) all.put(t.getStoryInstanceId(),t);
         return all.values().stream().filter(t->t.getStoryInstanceId()!=null && !data.hidden(t.getStoryInstanceId()))
                 .sorted(ORDER).toList();
     }
+    void removeSamples(Collection<String> ids) {
+        if(demo!=null) ids.forEach(demo::remove);
+    }
+    public List<Map<String,Object>> withExampleClient(List<Map<String,Object>> clients, String app) {
+        if(demo==null || !match(app,WorkbenchDemo.APP) || demo.rows().isEmpty()) return clients;
+        var result=new ArrayList<>(clients);
+        result.add(Map.of("appName",WorkbenchDemo.APP,"instanceId",WorkbenchDemo.CLIENT,
+                "clientId","lens-sample","online",false,"state","DEMO","demo",true));
+        return result;
+    }
     private boolean matches(RequestTrace t,TraceSearchQuery q) {
         return filters.matches(t,q) && match(q.getStoryId(),view(t).story)
                 && match(q.getIssueKey(),view(t).issueKey)
-                && (q.getTableKey()==null || view(t).sql.stream().anyMatch(h->h.tables().containsKey(q.getTableKey()) && sqlMatches(h,q)))
+                && (q.getTableKey()==null || view(t).sql.stream().anyMatch(h->h.tables().containsKey(q.getTableKey()) && sqlMatches(t,h,q)))
                 && (!q.isFavoriteOnly() || data.favorite(t.getStoryInstanceId()));
     }
-    private static boolean sqlMatches(Sql hit,TraceSearchQuery q) {
-        return match(q.getDataSource(),hit.dataSource()) && match(q.getOperation(),hit.operation());
+    private static boolean sqlMatches(RequestTrace t,Sql hit,TraceSearchQuery q) {
+        if(!match(q.getDataSource(),hit.dataSource()) || !match(q.getOperation(),hit.operation())) return false;
+        if(text(q.getSqlKeyword()).isBlank()) return true;
+        String index=String.join(" ",hit.template(),hit.location(),hit.dataSource(),BusinessCatalog.route(t),
+                text(t.getRequestMethod()),text(t.getEntryMethodName())).toLowerCase(Locale.ROOT);
+        for(String part:q.getSqlKeyword().toLowerCase(Locale.ROOT).strip().split("\\s+"))
+            if(!index.contains(part)) return false;
+        return true;
     }
     private List<RequestTrace> scoped(TraceSearchQuery q) {
         filters.validate(q,500);
@@ -100,7 +124,7 @@ public final class Workbench implements AutoCloseable {
         for(RequestTrace t:list.stream().skip(q.getOffset()).limit(q.getLimit()).toList()) {
             var row=summary(t);
             if(q.getTableKey()!=null) {
-                var hits=view(t).sql.stream().filter(h->h.tables().containsKey(q.getTableKey()) && sqlMatches(h,q)).toList();
+                var hits=view(t).sql.stream().filter(h->h.tables().containsKey(q.getTableKey()) && sqlMatches(t,h,q)).toList();
                 var hit=hits.get(0);
                 row.put("matchCount",hits.size()); row.put("template",hit.template());
                 row.put("location",hit.location()); row.put("focusEventId",hit.eventId());
@@ -114,24 +138,71 @@ public final class Workbench implements AutoCloseable {
         out.put("storage",data.persistent()?"PERSISTENT":"MEMORY");
         out.put("favoriteCount",list.stream().filter(t->data.favorite(t.getStoryInstanceId())).count());
         out.put("applications",all.stream().map(RequestTrace::getAppName).filter(Objects::nonNull).distinct().sorted().toList());
+        if(q.isIncludeOptions()) {
+            // Keep selectors stable across filters and across the 500-row display limit.
+            var clients=new TreeSet<String>();
+            var builds=new TreeMap<String,String>();
+            for (var t:all) if(match(q.getAppName(),t.getAppName())) {
+                if(!text(t.getInstanceId()).isBlank()) clients.add(t.getInstanceId());
+                if(!text(t.getBuildId()).isBlank()) builds.putIfAbsent(t.getBuildId(),
+                        text(t.getBuildVersion()).isBlank()?t.getBuildId():t.getBuildVersion());
+            }
+            out.put("instanceIds",clients);
+            out.put("builds",builds);
+        }
         out.put("asOf",System.currentTimeMillis());
         out.put("newCount",q.getSinceWatermark()==null?0:list.stream().filter(t->view(t).watermark>q.getSinceWatermark()).count());
         out.put("watermark",sequence.get());
         return out;
     }
+    public Map<String,Object> applications(Long from, Long to, String keyword, List<Map<String,Object>> clients) {
+        if (from != null && to != null && from > to) throw new IllegalArgumentException("Invalid time range");
+        String term = text(keyword).strip().toLowerCase(Locale.ROOT);
+        Map<String,ApplicationOverview> apps = new TreeMap<>();
+        java.util.function.Function<String,ApplicationOverview> add = name ->
+                apps.computeIfAbsent(name, key -> new ApplicationOverview(key,term));
+        if (catalog != null) catalog.applicationNames().forEach(add::apply);
+        for (var client : clients) {
+            String name = text(client.get("appName"));
+            if (!name.isBlank()) add.apply(name).search(text(client.get("instanceId")));
+        }
+        for (var trace : retained()) {
+            String name = trace.getAppName();
+            if (name != null && !name.isBlank()) add.apply(name).accept(trace,this,from,to);
+        }
+        var rows = apps.values().stream().filter(ApplicationOverview::matches).map(ApplicationOverview::row).toList();
+        return Map.of("items",rows,"applications",apps.keySet(),"clients",clients);
+    }
+
+    /** Include partial HTTP captures in the entry list even when there is no complete story yet. */
+    public Map<String,Object> interfaces(TraceSearchQuery q) {
+        q.setTriggerType("HTTP");
+        var traces = scoped(q).stream().filter(ApplicationOverview::hasInterface).toList();
+        Map<String,Map<String,Object>> entries = new LinkedHashMap<>();
+        for (var trace : traces) {
+            var id = view(trace).entry;
+            entries.computeIfAbsent(id, key -> Map.of("entryId",key,"appName",text(trace.getAppName()),
+                    "route",trace.getRouteTemplate(),"method",text(trace.getRequestMethod()),
+                    "buildId",text(trace.getBuildId())));
+        }
+        var result = stories(q.getAppName(),null,q.getBuildId(),null,traces,List.of());
+        return Map.of("entries",entries.values(),"items",result.get("items"),"total",entries.size());
+    }
+
     public Map<String,Object> issues(TraceSearchQuery q,String kind) {
         if(!Set.of("ALL","ERROR","BUSINESS_FAILURE","SLOW").contains(kind)) throw new IllegalArgumentException();
         var rows=scoped(q);
         Map<String,List<RequestTrace>> groups=new LinkedHashMap<>();
         for(var t:rows) if(!view(t).kind.isEmpty()) groups.computeIfAbsent(view(t).issueKey,k->new ArrayList<>()).add(t);
         Map<String,Integer> counts=new LinkedHashMap<>();
-        counts.put("ALL",groups.size());
+        counts.put("ALL",0);
         List<Map<String,Object>> result=new ArrayList<>();
         int total=0;
         for(var group:groups.values()) {
             var t=group.get(0);
             var v=view(t);
-            counts.merge(v.kind,1,Integer::sum);
+            counts.merge(v.kind,group.size(),Integer::sum);
+            counts.merge("ALL",group.size(),Integer::sum);
             if(!"ALL".equals(kind) && !match(kind,v.kind)) continue;
             total+=group.size();
             var row=summary(t);
@@ -146,7 +217,7 @@ public final class Workbench implements AutoCloseable {
         if(limit<1 || limit>500 || !Set.of("cost","count","avg").contains(sort)) throw new IllegalArgumentException();
         Map<String,Aggregate> stats=new LinkedHashMap<>();
         for(var t:scoped(q)) for(var h:view(t).sql) {
-            if(!sqlMatches(h,q)) continue;
+            if(!sqlMatches(t,h,q)) continue;
             if(tables) h.tables().forEach((k,name)->{
                 if(name.toLowerCase(Locale.ROOT).contains(text(q.getTableName()).toLowerCase(Locale.ROOT)))
                     stats.computeIfAbsent(k,x->new Aggregate(k,name,h)).add(t,h);
@@ -161,10 +232,12 @@ public final class Workbench implements AutoCloseable {
         final String id,table;
         final Sql hit;
         final Set<String> ids=new HashSet<>(), operations=new TreeSet<>(), entries=new TreeSet<>();
+        final Set<String> locations=new LinkedHashSet<>();
         long count,cost,max,latest;
         Aggregate(String id,String table,Sql hit){this.id=id;this.table=table;this.hit=hit;}
         void add(RequestTrace t,Sql h) {
             ids.add(t.getStoryInstanceId()); entries.add(BusinessCatalog.entryId(t)); operations.add(h.operation());
+            if(!h.location().isBlank()) locations.add(h.location());
             count++; cost+=h.costMs(); max=Math.max(max,h.costMs()); latest=Math.max(latest,t.getStartTime());
         }
         long metric(String sort){return "cost".equals(sort)?cost:"avg".equals(sort)?cost/count:count;}
@@ -176,19 +249,27 @@ public final class Workbench implements AutoCloseable {
             if(table!=null) {
                 row.put("tableName",table); row.put("tableKey",id); row.put("operations",operations); row.put("entries",entries);
             } else {
+                row.put("locationCount",locations.size());
+                if(locations.size()==1) row.put("location",locations.iterator().next());
                 row.put("digestId",id); row.put("template",hit.template()); row.put("operationType",hit.operation());
                 row.put("digest",hit.template()); row.put("sampleSql",hit.template());
             }
             return row;
         }
     }
+    public Map<String,Object> tableExecutions(TraceSearchQuery q,String tableKey,boolean includeSql) {
+        return executions(q,h->h.tables().containsKey(tableKey),includeSql);
+    }
     public Map<String,Object> executions(TraceSearchQuery q,String digestId,boolean includeSql) {
+        return executions(q,h->digestId.equals(h.digestId()),includeSql);
+    }
+    private Map<String,Object> executions(TraceSearchQuery q,java.util.function.Predicate<Sql> match,boolean includeSql) {
         var list=new ArrayList<Map<String,Object>>();
         Set<String> stories=new HashSet<>();
         long count=0,cost=0,total=0;
         for(var t:scoped(q)) {
             var v=view(t);
-            var hits=v.sql.stream().filter(h->digestId.equals(h.digestId()) && sqlMatches(h,q)).toList();
+            var hits=v.sql.stream().filter(h->match.test(h) && sqlMatches(t,h,q)).toList();
             if(hits.isEmpty()) continue;
             long elapsed=hits.stream().mapToLong(Sql::costMs).sum();
             if(!v.story.isBlank()) stories.add(v.story);
@@ -197,6 +278,7 @@ public final class Workbench implements AutoCloseable {
             var first=hits.get(0);
             var row=summary(t);
             row.put("matchCount",hits.size()); row.put("sqlCostMs",elapsed); row.put("template",first.template());
+            row.put("location",first.location());
             row.put("firstEventId",first.eventId()); row.put("stepId",v.steps.get(first.eventId()));
             if(includeSql) t.getRecords().stream().filter(r->first.eventId().equals(r.getId())).findFirst()
                     .ifPresent(r->row.put("statement",CaseSql.retained(r)));
@@ -223,11 +305,15 @@ public final class Workbench implements AutoCloseable {
                 text(t.getRequestMethod()),text(t.getCatalogPathId()),new ArrayList<>(steps.values()));
     }
     public Map<String,Object> stories(String app,String entry,String build,String story) {
+        return stories(app,entry,build,story,retained(),data.emptyPaths());
+    }
+    private Map<String,Object> stories(String app,String entry,String build,String story,
+                                       List<RequestTrace> traces,List<Path> emptyPaths) {
         Map<String,Path> paths=new LinkedHashMap<>();
         Map<String,Set<String>> builds=new LinkedHashMap<>();
         Map<String,Long> last=new HashMap<>();
         Map<String,Integer> sizes=new HashMap<>();
-        for(var t:retained()) {
+        for(var t:traces) {
             if(!match(app,t.getAppName()) || !match(build,t.getBuildId())) continue;
             var v=view(t);
             if(v.story.isEmpty() || !match(entry,v.entry) || !match(story,v.story)) continue;
@@ -236,7 +322,7 @@ public final class Workbench implements AutoCloseable {
             sizes.merge(v.story,1,Integer::sum);
             builds.computeIfAbsent(v.story,k->new LinkedHashSet<>()).add(text(t.getBuildId()));
         }
-        for(var path:data.emptyPaths()) {
+        for(var path:emptyPaths) {
             String id=path.storyId();
             if(!match(app,path.appName()) || !match(build,path.buildId()) || !match(entry,path.entryId()) || !match(story,id)) continue;
             paths.putIfAbsent(id,path);
@@ -250,6 +336,13 @@ public final class Workbench implements AutoCloseable {
             row.put("builds",builds.get(id)); row.put("buildId",path.buildId()); row.put("buildVersion",path.buildVersion());
             var note=notes.get(id,"");
             row.put("titleSource",note.source());
+            row.put("stepCount",path.steps().size());
+            if(story==null) {
+                // Search the same placeholder-only steps displayed by the story view.
+                row.put("stepIndex",path.steps().stream().map(step->
+                        step.get("template")+" "+step.get("location")+" "+text(notes.get(id,step.get("stepId")).content().get("label")))
+                        .distinct().toList());
+            }
             row.put("pendingCount",notes.pendingCount(id));
             row.put("executionCount",sizes.getOrDefault(id,0)); row.put("lastSeenAt",last.getOrDefault(id,0L));
             row.put("route",path.route()); row.put("method",path.method());

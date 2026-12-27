@@ -400,6 +400,7 @@ public class ConsoleController {
             var query=new com.dlz.lens.admin.workspace.TraceSearchQuery();
             query.setAppName(params.get("appName"));query.setBuildId(params.get("buildId"));
             query.setInstanceId(params.get("instanceId"));query.setOperation(operation);query.setDataSource(params.get("dataSource"));
+            query.setSqlKeyword(params.get("sqlKeyword"));
             try {
                 if(params.containsKey("from")) query.setFrom(Long.valueOf(params.get("from")));
                 if(params.containsKey("to")) query.setTo(Long.valueOf(params.get("to")));

@@ -1,4 +1,11 @@
 const paths = {
+  expand:'<path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>',
+  restore:'<path d="M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5"/>',
+  sequence:'<circle cx="5" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><path d="M5 7v10m6-12h9m-9 7h6m-6 7h9"/>',
+  sortPair:'<path d="m8 9 4-4 4 4m-8 6 4 4 4-4"/>',
+  apps:'<rect x="3" y="3" width="7" height="7" rx="1.3"/><rect x="14" y="3" width="7" height="7" rx="1.3"/><rect x="3" y="14" width="7" height="7" rx="1.3"/><rect x="14" y="14" width="7" height="7" rx="1.3"/>',
+  plus:'<path d="M12 4v16M4 12h16"/>',
+  settings:'<path d="M9.3 4.1 10 2h4l.7 2.1 2.3 1.3 2.2-.4 2 3.5-1.5 1.8v3.4l1.5 1.8-2 3.5-2.2-.4-2.3 1.3L14 22h-4l-.7-2.1-2.3-1.3-2.2.4-2-3.5 1.5-1.8v-3.4L2.8 8.5l2-3.5 2.2.4z"/><circle cx="12" cy="12" r="3.7"/>',
   dots:'<circle cx="5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.7" fill="currentColor" stroke="none"/>',
   trash:'<path d="M3 6h18M9 6V3h6v3m4 0-1 14H6L5 6m5 4v6m4-6v6"/>',
     search:'<circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5.2 5.2"/>',

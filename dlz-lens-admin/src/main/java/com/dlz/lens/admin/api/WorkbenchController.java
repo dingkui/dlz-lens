@@ -24,12 +24,26 @@ public final class WorkbenchController {
                                ObjectProvider<SqlWebSocketHandler> sockets,boolean configured) {
         this.wb=wb;this.config=config;this.ingestion=ingestion;this.sockets=sockets;this.configured=configured;
     }
+    @GetMapping("/applications")
+    public Object applications(@RequestParam(required=false) Long from, @RequestParam(required=false) Long to,
+                               @RequestParam(required=false) String keyword) {
+        return wb.applications(from, to, keyword, clientList(null));
+    }
+    @GetMapping("/applications/interfaces")
+    public Object interfaces(@ModelAttribute TraceSearchQuery q) {
+        return wb.interfaces(q);
+    }
     @GetMapping("/issues")
     public Object issues(@ModelAttribute TraceSearchQuery q,@RequestParam(defaultValue="ALL") String kind) {
         return wb.issues(q,kind);
     }
     @GetMapping("/sql/tables")
     public Object tables(@ModelAttribute TraceSearchQuery q) {return wb.aggregates(q,true,"count",500);}
+    @GetMapping("/sql/tables/{id}/executions")
+    public Object tableExecutions(@PathVariable String id,@ModelAttribute TraceSearchQuery q,
+                                  @RequestHeader(value="X-Lens-Case-Sql",defaultValue="false") boolean include) {
+        return wb.tableExecutions(q,id,include);
+    }
     @GetMapping("/digests/{id}/executions")
     public Object executions(@ModelAttribute TraceSearchQuery q,@PathVariable String id,
                              @RequestHeader(value="X-Lens-Case-Sql",defaultValue="false") boolean include) {
@@ -54,7 +68,11 @@ public final class WorkbenchController {
 
     @GetMapping("/clients")
     public Object clients(@RequestParam(required=false) String appName) {
-        return Map.of("clients",ingestion==null?List.of():ingestion.getPolicies().clients(appName,ingestion.getClientStatuses().snapshot()));
+        return Map.of("clients",clientList(appName));
+    }
+    private List<Map<String,Object>> clientList(String appName) {
+        var nodes=ingestion==null?List.<Map<String,Object>>of():ingestion.getPolicies().clients(appName,ingestion.getClientStatuses().snapshot());
+        return wb.withExampleClient(nodes,appName);
     }
     @PutMapping("/clients/{id}/capture")
     public Object update(@PathVariable String id,@RequestBody ClientPolicies.Command command) {

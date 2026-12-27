@@ -33,7 +33,7 @@ docker run -d --name dlz-lens-admin -p 127.0.0.1:8090:8090 -v dlz-lens-data:/app
 docker compose up -d
 ```
 
-打开 [Lens 控制台](http://127.0.0.1:8090/lens/)，用 `lens` / `dlz2026` 登录。没有业务记录时可以先点「查看示例现场」。详见[工作台使用指南](docs/03-使用指南/工作台.md)。
+打开 [Lens 控制台](http://127.0.0.1:8090/lens/)，用 `lens` / `dlz2026` 登录。在首页找到 `lens-demo`，点击「最近问题」查看一次写入后回滚的执行。详见[工作台使用指南](docs/03-使用指南/工作台.md)。
 
 > **仅限本机试用。** 控制台密码、上报 Token、MCP 只读 Token 默认均为 `dlz2026`。Admin 启动后会对每个仍在使用默认值的凭据输出一条 WARN。接入真实数据前，请分别设置 `DLZ_LENS_PASSWORD`、`DLZ_LENS_TOKEN` 和 `DLZ_LENS_MCP_READ_TOKEN`，使用三个不同的值。客户端只需要上报 Token。
 >

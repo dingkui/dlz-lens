@@ -14,9 +14,11 @@ public class TraceSearchQuery {
     private String issueKey;
     private String tableKey;
     private String tableName;
+    private String sqlKeyword;
     private String dataSource;
     private String operation;
     private boolean favoriteOnly;
+    private boolean includeOptions;
     private Long sinceWatermark;
     private String storyTypeId;
     private String instanceId;

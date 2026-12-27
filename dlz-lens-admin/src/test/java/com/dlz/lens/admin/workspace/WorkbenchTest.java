@@ -88,6 +88,12 @@ class WorkbenchTest {
         var digest = (String)top.get("digestId");
         assertFalse(WorkbenchStore.encode(top).contains("id = 500"));
         assertEquals(510,wb.issues(q,"SLOW").get("executionCount"));
+        assertEquals(510,((Map<?,?>)wb.issues(q,"SLOW").get("counts")).get("SLOW"));
+        var app=overview(null,null,null).get(0);
+        assertEquals(510,app.requestCount());
+        assertEquals(510,app.slowCount());
+        assertEquals(1,app.interfaceCount());
+        assertEquals(1,wb.interfaces(q).get("total"));
         q.setFinding("SLOW");
         q.setBuildId("rare");
         assertEquals(1,wb.search(q).get("total"));
@@ -98,6 +104,112 @@ class WorkbenchTest {
         assertFalse(rows(wb.executions(q,digest,false),"executions").get(0).containsKey("statement"));
         q.setLimit(501);
         assertThrows(IllegalArgumentException.class,()->wb.search(q));
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<ApplicationOverview.Row> overview(Long from, Long to, String keyword) {
+        return (List<ApplicationOverview.Row>)wb.applications(from,to,keyword,List.of()).get("items");
+    }
+
+    @Test void sampleAppIsBrowsableWithoutRealHeartbeatsOrCollectorData() throws Exception {
+        assertTrue(overview(null,null,null).isEmpty());
+        wb.close();
+        var config=new LensAdminProperties();
+        config.setDemoEnabled(true);
+        var catalog=new BusinessCatalog(null,List::of);
+        wb=new Workbench(processor,config,null,catalog);
+        var row=overview(null,null,"demo-01").get(0);
+        assertEquals(9,row.requestCount());
+        assertEquals(3,row.interfaceCount());
+        assertEquals(3,row.errorCount());
+        assertEquals(1,row.businessFailureCount());
+        assertEquals(1,row.slowCount());
+        assertEquals("ERROR",row.latestIssue().kind());
+        var latest=Workbench.exact(processor,row.latestIssue().storyInstanceId());
+        assertEquals(1,wb.view(latest).rolledBack.size());
+        var q=new TraceSearchQuery();
+        var issues=wb.issues(q,"ERROR");
+        assertEquals(1,issues.get("total"));
+        assertEquals(3,rows(issues,"items").get(0).get("occurrenceCount"));
+        q.setIssueKey(wb.view(latest).issueKey);
+        assertEquals(3,wb.search(q).get("total"));
+        q.setKeyword("demo-01 create OrderService.java:87");
+        assertEquals(3,wb.search(q).get("total"));
+        q.setKeyword("demo-01 cancel");
+        assertEquals(0,wb.search(q).get("total"));
+        var hot=new TraceSearchQuery();
+        hot.setSqlKeyword("products ItemDao.java:47");
+        var digests=rows(wb.aggregates(hot,false,"count",500),"digests");
+        assertEquals(1,digests.size());
+        assertEquals(4,digests.get(0).get("executionCount"));
+        assertEquals("ItemDao.java:47",digests.get(0).get("location"));
+        String tableKey=(String)rows(wb.aggregates(hot,true,"count",500),"tables").get(0).get("tableKey");
+        var table=wb.tableExecutions(hot,tableKey,true);
+        assertEquals(4L,table.get("total"));
+        assertEquals(48L,table.get("sqlCount"));
+        assertTrue(rows(table,"executions").get(0).containsKey("statement"));
+        assertFalse(rows(wb.tableExecutions(hot,tableKey,false),"executions").get(0).containsKey("statement"));
+        hot.setSqlKeyword(null);
+        hot.setFinding("EXECUTION_ERROR");
+        hot.setIncludeOptions(true);
+        assertEquals(3,wb.search(hot).get("total"));
+        assertEquals(2,((Map<?,?>)wb.search(hot).get("builds")).size());
+        assertTrue(processor.getStorage().getAllTraces().isEmpty());
+        assertEquals(false,wb.withExampleClient(List.of(),row.appName()).get(0).get("online"));
+        assertTrue(wb.withExampleClient(List.of(),"other").isEmpty());
+        wb.close();
+        config.setDemoEnabled(false);
+        wb=new Workbench(processor,config,null,catalog);
+        assertTrue(overview(null,null,null).isEmpty());
+        assertNull(Workbench.exact(processor,row.latestIssue().storyInstanceId()));
+    }
+
+    @Test void applicationsUseTheSameTimeWindowTypesAndTemplatesAsTheirLinks() {
+        var older=sample(1,"v1","a",1);
+        older.setAppName("old");
+        var first=sample(2,"v1","a",1);
+        var other=sample(3,"v2","a",1);
+        first.setRequestUrl("/orders/1?token=secret");
+        other.setRequestUrl("/orders/2");
+        other.setRequestErrorType("BusinessFailure");
+        var partial=sample(4,"v2","a",1);
+        partial.setRequestMethod("POST");
+        partial.setCompleteness(StoryCompleteness.PARTIAL);
+        partial.setHttpStatus(500);
+        var job=sample(5,"v2","b",1);
+        job.setTriggerType(com.dlz.lens.protocol.model.TriggerType.SCHEDULED);
+        job.setRequestErrorType("IllegalStateException");
+        var noTemplate=sample(6,"v2","a",1);
+        noTemplate.setRouteTemplate(null);
+        noTemplate.setTotalCostMs(1);
+        processor.getStorage().restoreTraces(List.of(older,first,other,partial,job,noTemplate));
+        var window=overview(20000L,60000L,null);
+        assertEquals(2,window.size());
+        assertEquals(0,window.get(0).executionCount());
+        var orders=window.get(1);
+        assertEquals(5,orders.executionCount());
+        assertEquals(4,orders.requestCount());
+        assertEquals(2,orders.interfaceCount());
+        assertEquals(2,orders.errorCount());
+        assertEquals(1,orders.businessFailureCount());
+        assertEquals(1,orders.slowCount());
+        assertEquals("case-5",orders.latestIssue().storyInstanceId());
+        assertFalse(WorkbenchStore.encode(window).contains("secret"));
+        assertEquals(1,overview(null,null,"ORders").stream().filter(a->a.appName().equals("orders")).count());
+        assertEquals(1,overview(20000L,30000L,"GET /orders").get(1).interfaceCount());
+        assertEquals(0,overview(null,null,"missing").size());
+        assertThrows(IllegalArgumentException.class,()->overview(1L,0L,null));
+        assertEquals(1,((List<?>)wb.applications(null,null,"alone",
+                List.of(Map.of("appName","only-heartbeat","instanceId","alone"))).get("items")).size());
+        var q=new TraceSearchQuery();
+        q.setAppName("orders");
+        q.setFrom(20000L);q.setTo(60000L);
+        assertEquals(orders.errorCount(),wb.issues(q,"ERROR").get("executionCount"));
+        var catalog=wb.interfaces(q);
+        assertEquals(orders.interfaceCount(),catalog.get("total"));
+        assertEquals(1,rows(catalog,"items").size());
+        assertEquals(2,rows(catalog,"items").get(0).get("executionCount"));
+        assertEquals(orders.requestCount(),wb.search(q).get("total"));
     }
 
     @Test void equivalentPathsShareNotesAcrossBuildsButDifferentPathsDoNot() {

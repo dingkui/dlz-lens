@@ -28,6 +28,10 @@ public final class StoryNotes {
         return notes.values().stream().filter(n->story.equals(n.storyId()) && !n.suggestionId().isEmpty()).count();
     }
     String title(String story) {return story.isEmpty()?"":get(story,"").content().getOrDefault("title","");}
+    // Example text is virtual. Persisted edits always take precedence on restart.
+    void example(String story,String step,Map<String,String> content) {
+        notes.putIfAbsent(key(story,step),new Note(story,step,0,content,"demo",false,Map.of(),"","",0));
+    }
     private Note check(String story,String step,String build,Map<String,Object> input) {
         var path=wb.story(story,build);
         if(!Workbench.match(text(input.get("appName")),text(path.get("appName"))) || !Workbench.match(text(input.get("entryId")),text(path.get("entryId"))))
